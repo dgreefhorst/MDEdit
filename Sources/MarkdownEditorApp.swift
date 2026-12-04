@@ -10,6 +10,7 @@ extension Notification.Name {
     static let mdSetMode = Notification.Name("mdSetMode")
     static let mdFind = Notification.Name("mdFind")
     static let mdUndo = Notification.Name("mdUndo")
+    static let mdZoom = Notification.Name("mdZoom")
 }
 
 struct MarkdownDocument: FileDocument {
@@ -60,6 +61,13 @@ struct MarkdownEditorApp: App {
                     .keyboardShortcut("2", modifiers: [.command, .option])
                 Button("Markdown-bron") { NotificationCenter.default.post(name: .mdSetMode, object: "source") }
                     .keyboardShortcut("3", modifiers: [.command, .option])
+                Divider()
+                Button("Groter") { NotificationCenter.default.post(name: .mdZoom, object: "in") }
+                    .keyboardShortcut("=", modifiers: [.command])
+                Button("Kleiner") { NotificationCenter.default.post(name: .mdZoom, object: "out") }
+                    .keyboardShortcut("-", modifiers: [.command])
+                Button("Standaardgrootte") { NotificationCenter.default.post(name: .mdZoom, object: "reset") }
+                    .keyboardShortcut("0", modifiers: [.command])
             }
             CommandMenu("Zoeken") {
                 Button("Zoeken…") { NotificationCenter.default.post(name: .mdFind, object: "open") }

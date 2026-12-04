@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>MDEdit</title>
 <style>
-:root{--bg:#f6f5f1;--surface:#fff;--ink:#1f2328;--muted:#6b7280;--line:#dcdad2;--accent:#1d5fd0;--accent-soft:#e6eefb;--code:#f0eee8;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+:root{--bg:#f6f5f1;--surface:#fff;--ink:#1f2328;--muted:#6b7280;--line:#dcdad2;--accent:#1d5fd0;--accent-soft:#e6eefb;--code:#f0eee8;--text-zoom:1;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#17181a;--surface:#1f2123;--ink:#e6e6e3;--muted:#9a9a96;--line:#34363a;--accent:#6ea2ff;--accent-soft:#25324a;--code:#2a2c30;color-scheme:dark}}
 :root[data-theme="dark"]{--bg:#17181a;--surface:#1f2123;--ink:#e6e6e3;--muted:#9a9a96;--line:#34363a;--accent:#6ea2ff;--accent-soft:#25324a;--code:#2a2c30;color-scheme:dark}
 html{scroll-padding-top:env(safe-area-inset-top,0px);height:100%}
@@ -119,6 +119,8 @@ html.docpdf #editor hr{border-color:#dcdad2}
 html.docpdf #editor .mmd{margin:0;padding:0;border:0;background:none;overflow:visible}
 html.docpdf #editor h1,html.docpdf #editor h2,html.docpdf #editor h3,html.docpdf #editor h4{break-after:avoid;page-break-after:avoid}
 html.docpdf #editor pre,html.docpdf #editor blockquote,html.docpdf #editor table,html.docpdf #editor img,html.docpdf #editor .mmd{break-inside:avoid;page-break-inside:avoid}
+#editor{font-size:calc(15px * var(--text-zoom))}
+#src{font-size:calc(13.5px * var(--text-zoom))}
 </style>
 <script src="vendor/marked.min.js"></script>
 <script src="vendor/turndown.js"></script>
@@ -186,7 +188,7 @@ html.docpdf #editor pre,html.docpdf #editor blockquote,html.docpdf #editor table
   <div class="pane" id="pe"><div id="editor" contenteditable="true" spellcheck="true"></div></div>
   <div class="pane hide" id="ps"><textarea id="src" spellcheck="false" placeholder="Markdown…"></textarea></div>
 </main>
-<footer><span id="fn">document.md</span><span id="stat">0 woorden</span><span id="saved"></span></footer>
+<footer><span id="fn">document.md</span><span id="stat">0 woorden</span><span id="zoomStat"></span><span id="saved"></span></footer>
 <div id="toast"></div>
 <div id="imgDlg" class="hide">
   <div class="dlg">
@@ -1316,12 +1318,29 @@ src.addEventListener('keydown',e=>{
 // Vangnet als het native menu de toetsen niet afvangt
 document.addEventListener('keydown',e=>{
   const k=e.key.toLowerCase();
+  if((e.metaKey||e.ctrlKey)&&!e.altKey&&(k==='='||k==='+')){e.preventDefault();zoomBy(1);return}
+  if((e.metaKey||e.ctrlKey)&&!e.altKey&&(k==='-'||k==='_')){e.preventDefault();zoomBy(-1);return}
+  if((e.metaKey||e.ctrlKey)&&!e.altKey&&k==='0'){e.preventDefault();applyZoom(1);return}
   if((e.metaKey||e.ctrlKey)&&!e.altKey&&k==='z'){e.preventDefault();if(e.shiftKey)histRedoStep();else histUndoStep();return}
   if((e.metaKey||e.ctrlKey)&&!e.altKey&&k==='y'){e.preventDefault();histRedoStep();return}
   if((e.metaKey||e.ctrlKey)&&!e.altKey&&k==='f'){e.preventDefault();openFind();return}
   if((e.metaKey||e.ctrlKey)&&!e.altKey&&k==='g'&&!findBar.classList.contains('hide')){e.preventDefault();findStep(e.shiftKey?-1:1);return}
   if(e.key==='Escape'&&!findBar.classList.contains('hide')&&document.activeElement!==findInput)closeFind();
 });
+
+// In-/uitzoomen van de tekst (Cmd+= / Cmd+- / Cmd+0). De tekst in de editor en
+// de Markdown-bron schaalt mee; de werkbalk en statusbalk blijven op hun plek.
+const ZOOM_MIN=0.5,ZOOM_MAX=3,ZOOM_STEP=1.1;
+let zoomLevel=1;
+function applyZoom(z){
+  zoomLevel=Math.min(ZOOM_MAX,Math.max(ZOOM_MIN,Math.round(z*100)/100));
+  document.documentElement.style.setProperty('--text-zoom',zoomLevel);
+  const el=$('#zoomStat'),atDefault=Math.abs(zoomLevel-1)<0.005;
+  if(el){el.textContent=atDefault?'':Math.round(zoomLevel*100)+'%';el.classList.toggle('hide',atDefault)}
+  try{localStorage.setItem('md-editor-zoom',String(zoomLevel))}catch(e){}
+}
+function zoomBy(dir){applyZoom(dir>0?zoomLevel*ZOOM_STEP:zoomLevel/ZOOM_STEP)}
+window.mdZoom=action=>{if(action==='in')zoomBy(1);else if(action==='out')zoomBy(-1);else applyZoom(1)};
 
 // Thema
 $('#bTheme').onclick=()=>{
@@ -1370,6 +1389,8 @@ flowchart LR
 let init=demo;try{init=localStorage.getItem('md-editor-doc')||demo}catch(e){}
 setMD(init);dirty=false;label();
 setMode('wysiwyg');
+let zoomInit=1;try{zoomInit=parseFloat(localStorage.getItem('md-editor-zoom'))||1}catch(e){}
+applyZoom(zoomInit);
 document.documentElement.classList.add('app');
 // Swift -> editor: naam, tekst én soort (.md/.mmd) in één keer, zodat een diagram nooit op de verkeerde tekst rendert
 window.nativeSetDoc=function(ext,name,md){

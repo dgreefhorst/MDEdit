@@ -64,6 +64,7 @@ struct EditorView: NSViewRepresentable {
         var modeObserver: NSObjectProtocol?
         var findObserver: NSObjectProtocol?
         var undoObserver: NSObjectProtocol?
+        var zoomObserver: NSObjectProtocol?
         var lastOpen = Date.distantPast
 
         init(_ parent: EditorView) {
@@ -93,12 +94,21 @@ struct EditorView: NSViewRepresentable {
                 let action = note.object as? String ?? "undo"
                 web.evaluateJavaScript("window.mdUndo && window.mdUndo('\(action)')", completionHandler: nil)
             }
+            zoomObserver = NotificationCenter.default.addObserver(
+                forName: .mdZoom, object: nil, queue: .main
+            ) { [weak self] note in
+                guard let self = self, let web = self.web,
+                      web.window?.isKeyWindow == true else { return }
+                let action = note.object as? String ?? "reset"
+                web.evaluateJavaScript("window.mdZoom && window.mdZoom('\(action)')", completionHandler: nil)
+            }
         }
 
         deinit {
             if let observer = modeObserver { NotificationCenter.default.removeObserver(observer) }
             if let observer = findObserver { NotificationCenter.default.removeObserver(observer) }
             if let observer = undoObserver { NotificationCenter.default.removeObserver(observer) }
+            if let observer = zoomObserver { NotificationCenter.default.removeObserver(observer) }
         }
 
         // Het document in dit venster is leidend: na het wisselen van document
