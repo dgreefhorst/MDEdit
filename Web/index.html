@@ -122,6 +122,7 @@ html.docpdf #editor pre,html.docpdf #editor blockquote,html.docpdf #editor table
 #editor{font-size:calc(15px * var(--text-zoom))}
 #src{font-size:calc(13.5px * var(--text-zoom))}
 html.wide #editor{max-width:none}
+html.wide-half #editor{max-width:calc((820px + 100%) / 2)}
 </style>
 <script src="vendor/marked.min.js"></script>
 <script src="vendor/turndown.js"></script>
@@ -1344,15 +1345,25 @@ function applyZoom(z){
 function zoomBy(dir){applyZoom(dir>0?zoomLevel*ZOOM_STEP:zoomLevel/ZOOM_STEP)}
 window.mdZoom=action=>{if(action==='in')zoomBy(1);else if(action==='out')zoomBy(-1);else applyZoom(1)};
 
-// Volledige schermbreedte: laat de editor de hele breedte benutten in plaats van
-// de vaste leesbreedte van 820px. De keuze wordt onthouden.
-function applyWide(on){
-  document.documentElement.classList.toggle('wide',on);
+// Schermbreedte in drie standen: 0 = standaard leesbreedte (820px),
+// 1 = volledige breedte, 2 = halverwege tussen standaard en volledig.
+// Elke druk op de knop gaat naar de volgende stand. De keuze wordt onthouden.
+const WIDTH_LABELS=['Standaardbreedte','Volledige schermbreedte','Halve breedte (tussen standaard en volledig)'];
+let widthState=0;
+function applyWidth(i){
+  widthState=((i%3)+3)%3;
+  const r=document.documentElement;
+  r.classList.toggle('wide',widthState===1);
+  r.classList.toggle('wide-half',widthState===2);
   const b=$('#bWide');
-  if(b){b.classList.toggle('on',on);b.setAttribute('aria-pressed',on?'true':'false')}
-  try{localStorage.setItem('md-editor-wide',on?'1':'0')}catch(e){}
+  if(b){
+    const on=widthState!==0;
+    b.classList.toggle('on',on);b.setAttribute('aria-pressed',on?'true':'false');
+    b.title=WIDTH_LABELS[widthState];
+  }
+  try{localStorage.setItem('md-editor-wide',String(widthState))}catch(e){}
 }
-$('#bWide').onclick=()=>applyWide(!document.documentElement.classList.contains('wide'));
+$('#bWide').onclick=()=>applyWidth(widthState+1);
 
 // Thema
 $('#bTheme').onclick=()=>{
@@ -1403,8 +1414,8 @@ setMD(init);dirty=false;label();
 setMode('wysiwyg');
 let zoomInit=1;try{zoomInit=parseFloat(localStorage.getItem('md-editor-zoom'))||1}catch(e){}
 applyZoom(zoomInit);
-let wideInit=false;try{wideInit=localStorage.getItem('md-editor-wide')==='1'}catch(e){}
-applyWide(wideInit);
+let widthInit=0;try{widthInit=parseInt(localStorage.getItem('md-editor-wide'),10)||0}catch(e){}
+applyWidth(widthInit);
 document.documentElement.classList.add('app');
 // Swift -> editor: naam, tekst én soort (.md/.mmd) in één keer, zodat een diagram nooit op de verkeerde tekst rendert
 window.nativeSetDoc=function(ext,name,md){
