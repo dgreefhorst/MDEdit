@@ -18,6 +18,7 @@ Het script bouwt een universal app (Apple Silicon + Intel), maakt het icoon en o
 - Lichte/donkere weergave volgt het systeem; Weergave-menu met Cmd+Option+1/2/3
 - Zoeken-menu (Cmd+F, Cmd+G, Shift+Cmd+G) met een zoekbalk in de editor
 - In-/uitzoomen van de tekst met Cmd+= en Cmd+-, terug naar 100% met Cmd+0 (ook in het Weergave-menu); de gekozen grootte wordt onthouden
+- Knop in de werkbalk om de volledige schermbreedte te gebruiken in plaats van de vaste leesbreedte; de keuze wordt onthouden
 - Ongedaan maken/opnieuw in het Wijzig-menu met Cmd+Z en Shift+Cmd+Z, plus de knoppen in de werkbalk
 - Werkt volledig offline (marked, turndown en mermaid zijn meegeleverd)
 
