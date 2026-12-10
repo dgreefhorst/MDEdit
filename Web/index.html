@@ -79,10 +79,30 @@ footer{display:flex;gap:16px;padding:4px 12px;font-size:12px;color:var(--muted);
 #txtDlg.hide{display:none}
 #txtDlg .dlg{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px;width:min(660px,92vw);display:flex;flex-direction:column;gap:10px;box-shadow:0 10px 30px rgba(0,0,0,.25)}
 #txtDlg h2{font-size:15px;margin:0}
-#txtDlg textarea{width:100%;min-height:260px;resize:vertical;font:13px/1.55 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:8px}
+#txtDlg .dlg-head{display:flex;align-items:center;gap:8px;justify-content:space-between}
+#txtDlg .dlg-type{font:12px/1.4 ui-monospace,Menlo,Consolas,monospace;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#txtDlg .chip{font-size:12px;min-height:24px;padding:2px 9px;border:1px solid var(--line);border-radius:999px;color:var(--muted);flex:none}
+#txtDlg .chip[aria-pressed="true"]{border-color:var(--accent);color:var(--accent);background:var(--accent-soft)}
+#txtDlg .src-edit{display:flex;min-height:240px;max-height:55vh;border:1px solid var(--line);border-radius:6px;background:var(--bg);overflow:hidden;resize:vertical}
+#txtDlg .gutter{flex:none;min-width:2.6em;padding:8px 6px 8px 8px;text-align:right;color:var(--muted);background:var(--surface);border-right:1px solid var(--line);font:13px/1.55 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;user-select:none;overflow:hidden}
+#txtDlg .gutter .ln.err{color:#b3261e;font-weight:700}
+#txtDlg .src-edit textarea{flex:1;min-width:0;min-height:0;width:auto;resize:none;border:0;outline:none;padding:8px;background:transparent;color:var(--ink);font:13px/1.55 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;white-space:pre;overflow:auto}
 #txtDlg .dlg-state{font:12px/1.45 ui-monospace,Menlo,Consolas,monospace;color:var(--muted);white-space:pre-wrap;overflow-wrap:anywhere}
 #txtDlg .dlg-state.bad{color:var(--warn-ink)}
+#txtDlg .cheat{max-height:32vh;overflow:auto;padding:8px 10px;border:1px solid var(--line);border-radius:6px;background:var(--bg);font-size:12px;line-height:1.5}
+#txtDlg .cheat h3{margin:0 0 4px;font-size:12px}
+#txtDlg .cheat p{margin:4px 0;color:var(--muted)}
+#txtDlg .cheat pre{margin:6px 0;padding:6px 8px;background:var(--code);border-radius:4px;overflow:auto;font:12px/1.45 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;white-space:pre}
 #txtDlg .row{display:flex;gap:8px;justify-content:flex-end}
+#mmdDlg{position:fixed;inset:0;background:rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;z-index:20}
+#mmdDlg.hide{display:none}
+#mmdDlg .dlg{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px;width:min(560px,92vw);display:flex;flex-direction:column;gap:10px;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+#mmdDlg h2{font-size:15px;margin:0}
+#mmdDlg .dlg-field{display:flex;gap:8px;align-items:center}
+#mmdDlg label{font-size:13px;color:var(--muted);flex:none}
+#mmdDlg select{flex:1;min-width:0;padding:5px 8px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--ink);font:inherit}
+#mmdDlg textarea{width:100%;min-height:200px;resize:vertical;padding:8px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);font:13px/1.55 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;white-space:pre;overflow:auto}
+#mmdDlg .dlg-actions{display:flex;gap:8px;justify-content:flex-end}
 #zoomDlg{position:fixed;inset:0;background:rgba(14,16,20,.85);z-index:30;display:flex;flex-direction:column;gap:10px;padding:14px}
 #zoomDlg.hide{display:none}
 #zoomStage{flex:1;min-height:0;display:flex;overflow:auto;background:#fff;border-radius:10px;cursor:grab;touch-action:pan-x pan-y}
@@ -164,6 +184,7 @@ html.wide-half #editor{max-width:calc((820px + 100%) / 2)}
     <button data-c="link" class="ic" title="Link (Ctrl+K)" aria-label="Link"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1.5 1.5"/><path d="M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1.5-1.5"/></svg></button>
     <button data-c="image" class="ic" title="Afbeelding invoegen (URL of bestand)" aria-label="Afbeelding"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="9" r="1.5"/><path d="m21 16-5-5-8 8"/></svg></button>
     <button data-c="table" class="ic" title="Tabel invoegen" aria-label="Tabel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18"/><path d="M12 4v16"/></svg></button>
+    <button id="bInsertMmd" class="ic" title="Diagram invoegen" aria-label="Diagram invoegen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="4" width="7" height="5.5" rx="1"/><rect x="14.5" y="14.5" width="7" height="5.5" rx="1"/><path d="M9.5 6.75h3A2 2 0 0 1 14.5 8.75v5.75"/><path d="m12.25 12.25 2.25 2.25 2.25-2.25"/></svg></button>
     <button data-c="insertHorizontalRule" class="ic" title="Horizontale lijn" aria-label="Horizontale lijn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 12h16"/></svg></button>
     <span class="sep"></span>
     <button data-c="undo" class="ic" title="Ongedaan (Ctrl+Z)" aria-label="Ongedaan maken"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-1"/></svg></button>
@@ -225,12 +246,34 @@ html.wide-half #editor{max-width:calc((820px + 100%) / 2)}
 </div>
 <div id="txtDlg" class="hide">
   <div class="dlg">
-    <h2 id="txtTitle">Mermaid-bron</h2>
-    <textarea id="txtArea" spellcheck="false"></textarea>
+    <div class="dlg-head">
+      <h2 id="txtTitle">Mermaid-bron</h2>
+      <span id="txtType" class="dlg-type"></span>
+      <button id="txtCheatBtn" class="chip" aria-pressed="false" title="Snelreferentie voor dit diagramtype">Cheatsheet</button>
+    </div>
+    <div class="src-edit">
+      <div id="txtGutter" class="gutter" aria-hidden="true"></div>
+      <textarea id="txtArea" spellcheck="false" wrap="off"></textarea>
+    </div>
     <div id="txtState" class="dlg-state"></div>
+    <div id="txtCheat" class="cheat hide"></div>
     <div class="row">
       <button id="txtCancel">Annuleren</button>
       <button id="txtOk" class="primary">OK</button>
+    </div>
+  </div>
+</div>
+<div id="mmdDlg" class="hide">
+  <div class="dlg">
+    <h2>Diagram invoegen</h2>
+    <div class="dlg-field">
+      <label for="mmdKind">Type</label>
+      <select id="mmdKind"></select>
+    </div>
+    <textarea id="mmdTpl" spellcheck="false" wrap="off" aria-label="Basissjabloon"></textarea>
+    <div class="dlg-actions">
+      <button id="mmdCancel">Annuleren</button>
+      <button id="mmdOk" class="primary">Invoegen</button>
     </div>
   </div>
 </div>
@@ -246,6 +289,66 @@ const isDark=()=>{const r=document.documentElement;return r.dataset.theme?r.data
 // compleet foutdiagram onderaan in document.body (de grote blokken onderin het scherm).
 const mermaidInit=(extra)=>{if(hasMermaid)mermaid.initialize(Object.assign({startOnLoad:false,securityLevel:'strict',suppressErrorRendering:true,theme:isDark()?'dark':'default'},extra||{}))};
 mermaidInit();
+// Sjablonen en snelreferentie per diagramtype; gedeeld door "Diagram invoegen"
+// en de cheatsheet in het bronvenster.
+const MMD_TEMPLATES=[
+  {key:'flowchart',label:'Flowchart',src:'flowchart LR\n  A[Start] --> B{Keuze}\n  B -->|ja| C[Resultaat]\n  B -->|nee| D[Alternatief]',tip:'Richting: <code>LR</code>, <code>RL</code>, <code>TD</code>, <code>BT</code>. Vormen: <code>A[tekst]</code>, <code>B(tekst)</code>, <code>C{tekst}</code>, <code>D[(database)]</code>. Pijlen: <code>--&gt;</code>, <code>---</code>, <code>-.-></code>, <code>==&gt;</code>, met label <code>--&gt;|ja|</code>.'},
+  {key:'sequence',label:'Sequence-diagram',src:'sequenceDiagram\n  participant G as Gebruiker\n  participant S as Systeem\n  G->>S: Verzoek\n  S-->>G: Antwoord',tip:'Pijlen: <code>-&gt;&gt;</code> (dicht), <code>--&gt;&gt;</code> (stippel), <code>-&gt;</code> en <code>--&gt;</code>. <code>autonumber</code> nummert de berichten; <code>Note over G,S: tekst</code> en <code>alt</code>/<code>else</code>/<code>end</code> voor vertakkingen.'},
+  {key:'class',label:'Klassendiagram',src:'classDiagram\n  class Document {\n    +String titel\n    +opslaan()\n  }\n  Document <|-- MarkdownDocument',tip:'Relaties: <code>&lt;|--</code> overerving, <code>*--</code> compositie, <code>o--</code> aggregatie, <code>--&gt;</code> associatie. Zichtbaarheid: <code>+</code> publiek, <code>-</code> privé.'},
+  {key:'state',label:'Toestandsdiagram',src:'stateDiagram-v2\n  [*] --> Concept\n  Concept --> Gepubliceerd: publiceren\n  Gepubliceerd --> [*]',tip:'<code>[*]</code> is begin en eind. Een toestand met inhoud: <code>state Naam { ... }</code>. Een keuze: <code>state keuze &lt;&lt;choice&gt;&gt;</code>.'},
+  {key:'er',label:'ER-diagram',src:'erDiagram\n  KLANT ||--o{ BESTELLING : plaatst\n  KLANT {\n    string naam\n    string email\n  }',tip:'Kardinaliteit: <code>||--o{</code> (één op veel), <code>}o--||</code>, <code>||--||</code>. Attributen staan tussen <code>{ }</code>; het label na de dubbele punt beschrijft de relatie.'},
+  {key:'gantt',label:'Gantt',src:'gantt\n  title Planning\n  dateFormat YYYY-MM-DD\n  section Fase 1\n  Analyse :a1, 2026-01-05, 5d\n  Ontwerp :a2, after a1, 5d',tip:'Taken krijgen een id (<code>a1</code>) en een duur (<code>5d</code>, <code>2w</code>). Met <code>after a1</code> sluit je aan op de vorige taak; <code>section</code> maakt groepjes.'},
+  {key:'pie',label:'Taartdiagram',src:'pie title Verdeling\n  "Onderdeel A" : 60\n  "Onderdeel B" : 40',tip:'Elke regel is <code>"label" : waarde</code>. Met <code>pie showData</code> komen de getallen in het diagram.'},
+  {key:'journey',label:'Klantreis',src:'journey\n  title Klantreis\n  section Bestellen\n    Zoeken: 5: Klant\n    Betalen: 3: Klant',tip:'Per stap: <code>naam: score: actor</code>, met een score van 1 tot 5. <code>section</code> verdeelt de reis in fasen.'},
+  {key:'gitGraph',label:'Git-graaf',src:'gitGraph\n  commit\n  branch develop\n  checkout develop\n  commit\n  checkout main\n  merge develop',tip:'<code>commit</code>, <code>branch</code>, <code>checkout</code>, <code>merge</code>. Een commit kan een <code>id:</code>, <code>tag:</code> of <code>type: HIGHLIGHT</code> krijgen.'},
+  {key:'mindmap',label:'Mindmap',src:'mindmap\n  root((Onderwerp))\n    Tak 1\n      Deel A\n    Tak 2',tip:'De inspringing bepaalt de boom. <code>root(( ))</code> is de wortel; kinderen mogen ook <code>[tekst]</code>, <code>(tekst)</code> of <code>{{tekst}}</code> zijn.'},
+  {key:'timeline',label:'Tijdlijn',src:'timeline\n  title Tijdlijn\n  2024 : Start\n  2025 : Groei',tip:'Een tijdvak gevolgd door <code>:</code> en één of meer gebeurtenissen. <code>section</code> groepeert tijdvakken.'},
+  {key:'quadrantChart',label:'Kwadrant',src:'quadrantChart\n  title Prioriteiten\n  x-axis Laag --> Hoog\n  y-axis Klein --> Groot\n  quadrant-1 Doe nu\n  quadrant-2 Plan\n  quadrant-3 Later\n  quadrant-4 Delegeren\n  Taak A: [0.7, 0.8]',tip:'Punten krijgen coördinaten tussen 0 en 1: <code>[x, y]</code>. <code>quadrant-1</code> t/m <code>quadrant-4</code> labelen de vakken.'},
+  {key:'c4',label:'C4-context',src:'C4Context\n  title Context\n  Person(gebruiker, "Gebruiker")\n  System(systeem, "Systeem")\n  Rel(gebruiker, systeem, "gebruikt")',tip:'<code>Person</code>, <code>System</code>, <code>Container</code> en <code>Rel</code>. Voor meer detail: <code>C4Container</code> of <code>C4Component</code>.'},
+  {key:'requirement',label:'Requirements',src:'requirementDiagram\n  requirement eis {\n    id: 1\n    text: "Het systeem moet werken"\n    risk: medium\n    verifymethod: test\n  }',tip:'Een blok <code>requirement naam { ... }</code> met <code>id</code>, <code>text</code>, <code>risk</code> en <code>verifymethod</code>. Relaties: <code>element - satisfies -&gt; eis</code>.'},
+  {key:'xychart',label:'XY-grafiek',src:'xychart-beta\n  title "Omzet"\n  x-axis [jan, feb, mrt]\n  y-axis "Bedrag" 0 --> 100\n  bar [30, 60, 45]',tip:'<code>bar</code> en <code>line</code> tekenen de reeksen; de x-as is een lijst, de y-as een bereik.'},
+  {key:'block',label:'Blokdiagram',src:'block-beta\n  columns 2\n  a["Onderdeel A"] b["Onderdeel B"]\n  a --> b',tip:'<code>columns N</code> zet het raster; blokken krijgen een id en label. Pijlen tussen blokken mogen ook <code>a -- "tekst" --&gt; b</code>.'},
+  {key:'kanban',label:'Kanban',src:'kanban\n  Todo\n    [Taak 1]\n  Doing\n    [Taak 2]',tip:'Een kolom is een regel zonder inspringing; kaarten staan eronder als <code>[titel]</code>.'},
+  {key:'sankey',label:'Sankey',src:'sankey-beta\nBron,Doel,10\nDoel,Eind,8',tip:'Elke regel is <code>van,naar,waarde</code> zonder inspringing. De waarde is een getal; regels zijn kommagescheiden.'}
+];
+const MMD_MATCHERS=[
+  [/^(?:flowchart|graph)\b/i,'flowchart'],
+  [/^sequenceDiagram\b/i,'sequence'],
+  [/^classDiagram(?:-v2)?\b/i,'class'],
+  [/^stateDiagram(?:-v2)?\b/i,'state'],
+  [/^erDiagram\b/i,'er'],
+  [/^gantt\b/i,'gantt'],
+  [/^pie\b/i,'pie'],
+  [/^journey\b/i,'journey'],
+  [/^gitGraph\b/i,'gitGraph'],
+  [/^mindmap\b/i,'mindmap'],
+  [/^timeline\b/i,'timeline'],
+  [/^quadrantChart\b/i,'quadrantChart'],
+  [/^C4(?:Context|Container|Component|Dynamic|Deployment)\b/i,'c4'],
+  [/^requirement(?:Diagram)?\b/i,'requirement'],
+  [/^xychart(?:-beta)?\b/i,'xychart'],
+  [/^block(?:-beta)?\b/i,'block'],
+  [/^kanban\b/i,'kanban'],
+  [/^sankey(?:-beta)?\b/i,'sankey']
+];
+function mmdTypeKey(source){
+  let inFront=false;
+  for(const raw of String(source||'').split('\n')){
+    const line=raw.trim();
+    if(!line||line.startsWith('%%'))continue;
+    if(line==='---'){inFront=!inFront;continue}
+    if(inFront)continue;
+    for(const [re,key] of MMD_MATCHERS)if(re.test(line))return key;
+    return '';
+  }
+  return '';
+}
+function mmdTypeLabel(key){const t=MMD_TEMPLATES.find(x=>x.key===key);return t?t.label:(key||'')}
+function mmdCheatHTML(key){
+  const t=MMD_TEMPLATES.find(x=>x.key===key);
+  if(!t)return '<h3>Mermaid</h3><p>Zet het diagramtype op de eerste regel, bijvoorbeeld <code>flowchart LR</code>, <code>sequenceDiagram</code> of <code>erDiagram</code>. Via <b>Diagram invoegen</b> in de werkbalk kies je een kant-en-klaar sjabloon.</p>';
+  return '<h3>'+esc(t.label)+'</h3><pre>'+esc(t.src)+'</pre><p>'+t.tip+'</p>';
+}
 const td=new TurndownService({headingStyle:'atx',codeBlockStyle:'fenced',bulletListMarker:'-',emDelimiter:'*',strongDelimiter:'**',hr:'---'});
 td.addRule('strike',{filter:['del','s','strike'],replacement:c=>'~~'+c+'~~'});
 td.addRule('task',{filter:n=>n.nodeName==='INPUT'&&n.type==='checkbox',replacement:(c,n)=>n.checked?'[x] ':'[ ] '});
@@ -314,10 +417,13 @@ function renderEditor(md,scheduled){lock=true;const st=pe.scrollTop;ed.innerHTML
 let mmdSeq=0,mmdTimer=null;
 const mmdGood=new Map(); // blokpositie -> laatst geslaagde {src,svg}, om de tekening te laten staan tijdens typen
 const mmdAt=b=>[...ed.querySelectorAll('.mmd')].indexOf(b);
-function mmdProblem(e){
+function mmdProblem(e,source){
   const msg=String((e&&e.message)||e||'onbekende fout').replace(/\s+/g,' ').trim();
-  const line=/\bline\s+(\d+)/i.exec(msg);
-  return {line:line?+line[1]:0,msg:msg.length>160?msg.slice(0,157)+'…':msg};
+  const m=/\bline\s+(\d+)/i.exec(msg),loc=e&&e.hash&&e.hash.loc;
+  // De parsertekst telt soms een regel extra; loc.first_line klopt in de praktijk.
+  let line=loc&&+loc.first_line?+loc.first_line:(m?+m[1]:0);
+  if(source&&line){const n=String(source).split('\n').length;line=Math.min(Math.max(1,line),n)}
+  return {line,msg:msg.length>160?msg.slice(0,157)+'…':msg};
 }
 async function mmdRenderInto(b){
   if(!hasMermaid)return;
@@ -339,7 +445,7 @@ async function mmdRenderInto(b){
     if(typeof mermaid.parse==='function')await mermaid.parse(source);
     html=(await mermaid.render('mmd-'+(++mmdSeq),source)).svg;
     mmdGood.set(idx,{src:source,svg:html});
-  }catch(e){problem=mmdProblem(e)}
+  }catch(e){problem=mmdProblem(e,source)}
   if(problem){
     const prev=mmdGood.get(idx);
     html=(prev?'<div class="mmd-stale">'+prev.svg+'</div>':'')
@@ -467,12 +573,12 @@ function action(c){
   }
 }
 $('#tb').addEventListener('mousedown',e=>{if(e.target.closest('button'))e.preventDefault()});
-$('#tb').addEventListener('click',e=>{const b=e.target.closest('button');if(b)action(b.dataset.c)});
+$('#tb').addEventListener('click',e=>{const b=e.target.closest('button');if(b&&b.dataset.c)action(b.dataset.c)});
 $('#blk').addEventListener('change',e=>{const v=e.target.value;exec('formatBlock',v==='p'?'p':v);});
 
 // Afbeelding invoegen: via URL of via een lokaal bestand
 let savedRange=null;
-function saveSel(){const s=getSelection();savedRange=(s&&s.rangeCount)?s.getRangeAt(0).cloneRange():null}
+function saveSel(){const s=getSelection();savedRange=(s&&s.rangeCount&&s.anchorNode&&ed.contains(s.anchorNode))?s.getRangeAt(0).cloneRange():null}
 function restoreSel(){
   const s=getSelection();s.removeAllRanges();
   if(savedRange){try{s.addRange(savedRange);return}catch(e){}}
@@ -511,28 +617,53 @@ const txtDlg=$('#txtDlg');
 function askArea(title,value,check){
   return new Promise(resolve=>{
     $('#txtTitle').textContent=title;
-    const area=$('#txtArea'),state=$('#txtState');
+    const area=$('#txtArea'),state=$('#txtState'),gutter=$('#txtGutter'),cheat=$('#txtCheat'),cheatBtn=$('#txtCheatBtn'),typeEl=$('#txtType');
     area.value=value==null?'':value;
     state.textContent='';state.classList.remove('bad');
-    txtDlg.classList.remove('hide');area.focus();area.setSelectionRange(area.value.length,area.value.length);
-    let vt=null;
+    cheat.classList.add('hide');cheat.innerHTML='';cheatBtn.setAttribute('aria-pressed','false');
+    let errLine=0,vt=null;
+    const paintGutter=()=>{
+      const n=area.value.split('\n').length;
+      let html='';
+      for(let i=1;i<=n;i++)html+='<div class="ln'+(i===errLine?' err':'')+'">'+i+'</div>';
+      gutter.innerHTML=html;gutter.scrollTop=area.scrollTop;
+    };
+    const paintType=()=>{
+      const key=mmdTypeKey(area.value);
+      typeEl.textContent=key?mmdTypeLabel(key):'';
+      if(!cheat.classList.contains('hide'))cheat.innerHTML=mmdCheatHTML(key);
+    };
+    const setError=line=>{errLine=line||0;paintGutter()};
     const validate=async()=>{
       if(!check)return;
       const v=area.value;
-      if(!v.trim()){state.textContent='';state.classList.remove('bad');return}
-      try{await check(v);if(area.value!==v)return;state.textContent='';state.classList.remove('bad')}
-      catch(e){
+      if(!v.trim()){state.textContent='';state.classList.remove('bad');setError(0);return}
+      try{
+        await check(v);
         if(area.value!==v)return;
-        const p=mmdProblem(e);
+        state.textContent='';state.classList.remove('bad');setError(0);
+      }catch(e){
+        if(area.value!==v)return;
+        const p=mmdProblem(e,v);
         state.textContent='⚠ '+(p.line?'regel '+p.line+' · ':'')+p.msg;state.classList.add('bad');
+        setError(p.line);
       }
     };
-    const done=v=>{clearTimeout(vt);txtDlg.classList.add('hide');$('#txtOk').onclick=null;$('#txtCancel').onclick=null;txtDlg.onmousedown=null;area.onkeydown=null;area.oninput=null;resolve(v)};
+    const done=v=>{clearTimeout(vt);txtDlg.classList.add('hide');$('#txtOk').onclick=null;$('#txtCancel').onclick=null;txtDlg.onmousedown=null;area.onkeydown=null;area.oninput=null;area.onscroll=null;cheatBtn.onclick=null;resolve(v)};
     $('#txtOk').onclick=()=>done(area.value);
     $('#txtCancel').onclick=()=>done(null);
     txtDlg.onmousedown=e=>{if(e.target===txtDlg)done(null)};
     area.onkeydown=e=>{if(e.key==='Escape'){e.preventDefault();done(null)}else if((e.metaKey||e.ctrlKey)&&e.key==='Enter'){e.preventDefault();done(area.value)}};
-    area.oninput=()=>{clearTimeout(vt);vt=setTimeout(validate,280)};
+    area.oninput=()=>{paintGutter();paintType();clearTimeout(vt);vt=setTimeout(validate,280)};
+    area.onscroll=()=>{gutter.scrollTop=area.scrollTop};
+    cheatBtn.onclick=()=>{
+      const show=cheat.classList.contains('hide');
+      cheat.classList.toggle('hide',!show);
+      cheatBtn.setAttribute('aria-pressed',show?'true':'false');
+      if(show)cheat.innerHTML=mmdCheatHTML(mmdTypeKey(area.value));
+    };
+    paintGutter();paintType();
+    txtDlg.classList.remove('hide');area.focus();area.setSelectionRange(area.value.length,area.value.length);
   });
 }
 // Klik op een diagram om de Mermaid-bron te bewerken
@@ -545,6 +676,72 @@ async function editDiagram(blk){
   lock=true;blk.setAttribute('data-src',v);blk.removeAttribute('data-rendered');mo.takeRecords();lock=false;
   mmdRenderInto(blk);fromEditor();
 }
+
+// Diagram invoegen: kies een type, pas het sjabloon aan en zet het in het document.
+const mmdDlg=$('#mmdDlg');
+let srcSel={a:0,b:0};
+function fillMmdKinds(){
+  const sel=$('#mmdKind');
+  if(sel.options.length)return;
+  MMD_TEMPLATES.forEach((t,i)=>{const o=document.createElement('option');o.value=String(i);o.textContent=t.label;sel.appendChild(o)});
+}
+function openDiagramDialog(){
+  if(docKind==='mmd')return;
+  saveSel();srcSel={a:src.selectionStart,b:src.selectionEnd};
+  fillMmdKinds();
+  const sel=$('#mmdKind');
+  sel.selectedIndex=0;
+  $('#mmdTpl').value=MMD_TEMPLATES[0].src;
+  mmdDlg.classList.remove('hide');
+  const area=$('#mmdTpl');
+  area.focus();area.setSelectionRange(0,0);
+}
+function closeDiagramDialog(){mmdDlg.classList.add('hide')}
+function insertDiagram(){
+  const v=$('#mmdTpl').value.replace(/\s+$/,'');
+  if(!v.trim()){toast('Het sjabloon is leeg');return}
+  closeDiagramDialog();
+  if(mode==='source'){
+    const fence='```mermaid\n'+v+'\n```\n';
+    const a=Math.min(srcSel.a,src.value.length),b=Math.min(srcSel.b,src.value.length);
+    src.focus();
+    src.setRangeText(fence,a,Math.max(a,b),'end');
+    src.dispatchEvent(new Event('input',{bubbles:true}));
+    return;
+  }
+  ed.focus();restoreSel();
+  // Blok invoegen met een Range in plaats van execCommand: dat werkt ook als het
+  // document even geen focus heeft, en blokken belanden nooit ín een alinea.
+  const blk=mmdBlock(v),p=document.createElement('p');
+  p.appendChild(document.createElement('br'));
+  const frag=document.createDocumentFragment();frag.appendChild(blk);frag.appendChild(p);
+  const s=getSelection();
+  let range;
+  if(s.rangeCount&&s.anchorNode&&ed.contains(s.anchorNode))range=s.getRangeAt(0);
+  else{range=document.createRange();range.selectNodeContents(ed);range.collapse(false)}
+  range.deleteContents();
+  const host=range.startContainer.nodeType===1?range.startContainer:range.startContainer.parentElement;
+  const around=host&&host.closest('p,li,blockquote,pre,td,th,h1,h2,h3,h4,.mmd');
+  if(around&&around!==ed&&ed.contains(around)){
+    range=document.createRange();range.setStartAfter(around);range.collapse(true);
+  }
+  range.insertNode(frag);
+  s.removeAllRanges();
+  const caret=document.createRange();caret.setStart(p,0);caret.collapse(true);s.addRange(caret);
+  fromEditor();sync();
+  mmdRenderInto(blk);
+  ed.focus();
+}
+$('#bInsertMmd').onclick=openDiagramDialog;
+$('#mmdKind').addEventListener('change',()=>{const t=MMD_TEMPLATES[+$('#mmdKind').value];if(t)$('#mmdTpl').value=t.src});
+$('#mmdCancel').onclick=closeDiagramDialog;
+$('#mmdOk').onclick=insertDiagram;
+mmdDlg.addEventListener('mousedown',e=>{if(e.target===mmdDlg)closeDiagramDialog()});
+$('#mmdTpl').addEventListener('keydown',e=>{
+  if((e.metaKey||e.ctrlKey)&&e.key==='Enter'){e.preventDefault();insertDiagram()}
+  else if(e.key==='Escape'){e.preventDefault();closeDiagramDialog()}
+});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!mmdDlg.classList.contains('hide'))closeDiagramDialog()});
 
 // Diagram vergroten (klik op het diagram); Option-klik bewerkt de bron
 const zoomDlg=$('#zoomDlg'),zoomStage=$('#zoomStage'),zoomPane=$('#zoomPane');
@@ -668,6 +865,7 @@ let handle=null,dirty=false;
 function label(){$('#fn').textContent=(handle?'🔗 ':'')+fname+(dirty?' •':'');$('#autoWrap').classList.toggle('hide',!handle);
   // SVG hoort bij één diagram (alleen een los .mmd-bestand); PDF is er voor beide soorten
   $('#bExpSvg').classList.toggle('hide',docKind!=='mmd');$('#bExpPdf').classList.remove('hide');
+  $('#bInsertMmd').classList.toggle('hide',docKind==='mmd');
   $('#bExpPdf').title=docKind==='mmd'?'Het diagram als vector-PDF exporteren (kan in Word worden ingevoegd)':'Het document als PDF exporteren'}
 async function openPicker(){
   try{

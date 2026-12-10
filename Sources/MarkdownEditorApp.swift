@@ -11,6 +11,7 @@ extension Notification.Name {
     static let mdFind = Notification.Name("mdFind")
     static let mdUndo = Notification.Name("mdUndo")
     static let mdZoom = Notification.Name("mdZoom")
+    static let mdSaveAs = Notification.Name("mdSaveAs")
 }
 
 struct MarkdownDocument: FileDocument {
@@ -45,6 +46,12 @@ struct MarkdownEditorApp: App {
                 .background(WindowAccessor())
         }
         .commands {
+            // "Opslaan als…" naast de systeemitems (Save en Duplicate). De sneltoets
+            // ⌘⇧S blijft van Duplicate; dit item schrijft naar een nieuwe locatie en
+            // gaat daar verder, zonder het originele bestand aan te passen.
+            CommandGroup(after: .saveItem) {
+                Button("Opslaan als…") { NotificationCenter.default.post(name: .mdSaveAs, object: nil) }
+            }
             // Ongedaan maken/opnieuw lopen via de eigen geschiedenis van de editor:
             // de standaard undo van WebKit is onbruikbaar omdat de editor de DOM
             // bij elke wijziging opnieuw opbouwt.

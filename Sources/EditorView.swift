@@ -1,4 +1,5 @@
 import SwiftUI
+import UniformTypeIdentifiers
 import WebKit
 
 // Maximaliseert het venster zodra het aan een scherm wordt gekoppeld.
@@ -65,6 +66,7 @@ struct EditorView: NSViewRepresentable {
         var findObserver: NSObjectProtocol?
         var undoObserver: NSObjectProtocol?
         var zoomObserver: NSObjectProtocol?
+        var saveAsObserver: NSObjectProtocol?
         var lastOpen = Date.distantPast
 
         init(_ parent: EditorView) {
@@ -102,6 +104,13 @@ struct EditorView: NSViewRepresentable {
                 let action = note.object as? String ?? "reset"
                 web.evaluateJavaScript("window.mdZoom && window.mdZoom('\(action)')", completionHandler: nil)
             }
+            saveAsObserver = NotificationCenter.default.addObserver(
+                forName: .mdSaveAs, object: nil, queue: .main
+            ) { [weak self] _ in
+                guard let self = self, let web = self.web,
+                      web.window?.isKeyWindow == true else { return }
+                self.saveAsCurrentDocument()
+            }
         }
 
         deinit {
@@ -109,6 +118,7 @@ struct EditorView: NSViewRepresentable {
             if let observer = findObserver { NotificationCenter.default.removeObserver(observer) }
             if let observer = undoObserver { NotificationCenter.default.removeObserver(observer) }
             if let observer = zoomObserver { NotificationCenter.default.removeObserver(observer) }
+            if let observer = saveAsObserver { NotificationCenter.default.removeObserver(observer) }
         }
 
         // Het document in dit venster is leidend: na het wisselen van document
@@ -453,6 +463,39 @@ struct EditorView: NSViewRepresentable {
                 alert.beginSheetModal(for: window, completionHandler: handle)
             } else {
                 handle(alert.runModal())
+            }
+        }
+
+        /// Schrijft het document naar een nieuwe naam of locatie en gaat daar verder.
+        /// Het originele bestand blijft ongewijzigd; dit is de echte "Opslaan als".
+        private func saveAsCurrentDocument() {
+            guard let doc = document else {
+                notify("Geen document om op te slaan")
+                return
+            }
+            let isDiagram = (currentURL?.pathExtension ?? "").lowercased() == "mmd"
+            let panel = NSSavePanel()
+            panel.canCreateDirectories = true
+            panel.allowedContentTypes = isDiagram ? [.mermaidDiagram] : [.markdownDoc, .plainText]
+            panel.nameFieldStringValue = currentURL?.lastPathComponent ?? (isDiagram ? "diagram.mmd" : "document.md")
+            let handle: (NSApplication.ModalResponse) -> Void = { [weak self] response in
+                guard let self, response == .OK, let url = panel.url else { return }
+                let ext = url.pathExtension.lowercased()
+                let type = ext == "mmd" ? UTType.mermaidDiagram.identifier
+                         : ext == "txt" ? UTType.plainText.identifier
+                         : UTType.markdownDoc.identifier
+                doc.save(to: url, ofType: type, for: .saveAsOperation) { error in
+                    if let error {
+                        self.notify("Opslaan als mislukt: " + error.localizedDescription)
+                    } else {
+                        self.notify("Opgeslagen als " + url.lastPathComponent)
+                    }
+                }
+            }
+            if let window = web?.window {
+                panel.beginSheetModal(for: window, completionHandler: handle)
+            } else {
+                handle(panel.runModal())
             }
         }
 
