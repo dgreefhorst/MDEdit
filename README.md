@@ -26,6 +26,7 @@ Het script bouwt een universal app (Apple Silicon + Intel), maakt het icoon en o
 - Een ` ```mermaid `-blok in een `.md`-bestand wordt direct als diagram getekend; klik op het diagram om het te vergroten (zoomen met de knoppen of knijpen, slepen om te verschuiven) en gebruik **Bron bewerken** of Option-klik om de Mermaid-bron aan te passen
 - Een los `.mmd`-bestand opent als diagram (Editor-weergave) met de bron in de Markdown-weergave; opslaan schrijft de ruwe Mermaid-bron terug
 - Het thema (licht/donker) wordt op de diagrammen toegepast
+- Een nog onvolledige Mermaid-bron geeft geen groot foutblok: het laatst getekende diagram blijft gedimd staan met een kleine melding erbij (met regelnummer). In het venster **Mermaid-bron** verschijnt de foutmelding als één regel onder het tekstveld. Mermaid's eigen foutdiagram wordt onderdrukt, en tijdens het typen in de Markdown-weergave wordt pas getekend als je even stopt
 
 ## Ongedaan maken
 De editor houdt een eigen geschiedenis bij van de Markdown-bron. Cmd+Z maakt ongedaan, Shift+Cmd+Z (of Cmd+Y) doet opnieuw; de knoppen ↶ en ↷ in de werkbalk doen hetzelfde en zijn uitgeschakeld als er niets is om terug of vooruit te gaan. Snel getypte tekens worden tot één stap gebundeld, en bij het openen van een document begint een nieuwe geschiedenis.

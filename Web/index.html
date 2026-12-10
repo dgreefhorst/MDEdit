@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>MDEdit</title>
 <style>
-:root{--bg:#f6f5f1;--surface:#fff;--ink:#1f2328;--muted:#6b7280;--line:#dcdad2;--accent:#1d5fd0;--accent-soft:#e6eefb;--code:#f0eee8;--text-zoom:1;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#17181a;--surface:#1f2123;--ink:#e6e6e3;--muted:#9a9a96;--line:#34363a;--accent:#6ea2ff;--accent-soft:#25324a;--code:#2a2c30;color-scheme:dark}}
-:root[data-theme="dark"]{--bg:#17181a;--surface:#1f2123;--ink:#e6e6e3;--muted:#9a9a96;--line:#34363a;--accent:#6ea2ff;--accent-soft:#25324a;--code:#2a2c30;color-scheme:dark}
+:root{--bg:#f6f5f1;--surface:#fff;--ink:#1f2328;--muted:#6b7280;--line:#dcdad2;--accent:#1d5fd0;--accent-soft:#e6eefb;--code:#f0eee8;--warn-ink:#8a5a00;--warn-bg:#fff4dd;--warn-line:#ecd8a6;--text-zoom:1;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#17181a;--surface:#1f2123;--ink:#e6e6e3;--muted:#9a9a96;--line:#34363a;--accent:#6ea2ff;--accent-soft:#25324a;--code:#2a2c30;--warn-ink:#e7c185;--warn-bg:#3a3122;--warn-line:#57472a;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#17181a;--surface:#1f2123;--ink:#e6e6e3;--muted:#9a9a96;--line:#34363a;--accent:#6ea2ff;--accent-soft:#25324a;--code:#2a2c30;--warn-ink:#e7c185;--warn-bg:#3a3122;--warn-line:#57472a;color-scheme:dark}
 html{scroll-padding-top:env(safe-area-inset-top,0px);height:100%}
 *{box-sizing:border-box}
 body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;display:flex;flex-direction:column}
@@ -71,13 +71,17 @@ footer{display:flex;gap:16px;padding:4px 12px;font-size:12px;color:var(--muted);
 #editor .mmd{margin:1.1em 0;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);overflow:auto;text-align:center}
 #editor .mmd[contenteditable=false]{cursor:zoom-in}
 #editor .mmd svg{max-width:100%;height:auto}
-#editor .mmd-err{color:#b3261e;font:12.5px/1.5 ui-monospace,Menlo,Consolas,monospace;text-align:left;white-space:pre-wrap;padding:8px}
+#editor .mmd-warn{display:inline-flex;align-items:center;gap:6px;max-width:100%;margin:2px 0 8px;padding:2px 9px;border:1px solid var(--warn-line);border-radius:999px;background:var(--warn-bg);color:var(--warn-ink);font:12px/1.5 ui-monospace,Menlo,Consolas,monospace;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#editor .mmd-stale{opacity:.55}
+#editor .mmd.has-warn{border-color:var(--warn-line)}
 #editor .mmd-hint{color:var(--muted);font-size:13px;padding:14px}
 #txtDlg{position:fixed;inset:0;background:rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;z-index:20}
 #txtDlg.hide{display:none}
 #txtDlg .dlg{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px;width:min(660px,92vw);display:flex;flex-direction:column;gap:10px;box-shadow:0 10px 30px rgba(0,0,0,.25)}
 #txtDlg h2{font-size:15px;margin:0}
 #txtDlg textarea{width:100%;min-height:260px;resize:vertical;font:13px/1.55 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:8px}
+#txtDlg .dlg-state{font:12px/1.45 ui-monospace,Menlo,Consolas,monospace;color:var(--muted);white-space:pre-wrap;overflow-wrap:anywhere}
+#txtDlg .dlg-state.bad{color:var(--warn-ink)}
 #txtDlg .row{display:flex;gap:8px;justify-content:flex-end}
 #zoomDlg{position:fixed;inset:0;background:rgba(14,16,20,.85);z-index:30;display:flex;flex-direction:column;gap:10px;padding:14px}
 #zoomDlg.hide{display:none}
@@ -223,6 +227,7 @@ html.wide-half #editor{max-width:calc((820px + 100%) / 2)}
   <div class="dlg">
     <h2 id="txtTitle">Mermaid-bron</h2>
     <textarea id="txtArea" spellcheck="false"></textarea>
+    <div id="txtState" class="dlg-state"></div>
     <div class="row">
       <button id="txtCancel">Annuleren</button>
       <button id="txtOk" class="primary">OK</button>
@@ -237,7 +242,9 @@ const hasMermaid=!!window.mermaid;
 let docKind='md';
 marked.setOptions({gfm:true,breaks:false});
 const isDark=()=>{const r=document.documentElement;return r.dataset.theme?r.dataset.theme==='dark':matchMedia('(prefers-color-scheme: dark)').matches};
-const mermaidInit=(extra)=>{if(hasMermaid)mermaid.initialize(Object.assign({startOnLoad:false,securityLevel:'strict',theme:isDark()?'dark':'default'},extra||{}))};
+// suppressErrorRendering: zonder deze optie hangt mermaid bij een parse-fout een
+// compleet foutdiagram onderaan in document.body (de grote blokken onderin het scherm).
+const mermaidInit=(extra)=>{if(hasMermaid)mermaid.initialize(Object.assign({startOnLoad:false,securityLevel:'strict',suppressErrorRendering:true,theme:isDark()?'dark':'default'},extra||{}))};
 mermaidInit();
 const td=new TurndownService({headingStyle:'atx',codeBlockStyle:'fenced',bulletListMarker:'-',emDelimiter:'*',strongDelimiter:'**',hr:'---'});
 td.addRule('strike',{filter:['del','s','strike'],replacement:c=>'~~'+c+'~~'});
@@ -302,25 +309,62 @@ function fromEditor(){
   lock=false;stats();persist();
 }
 // Markdown -> editor: bij elke toetsaanslag opnieuw renderen, scrollpositie behouden
-function renderEditor(md){lock=true;const st=pe.scrollTop;ed.innerHTML=toHTML(md);mo.takeRecords();pe.scrollTop=st;lock=false;renderMermaid()}
+function renderEditor(md,scheduled){lock=true;const st=pe.scrollTop;ed.innerHTML=toHTML(md);mo.takeRecords();pe.scrollTop=st;lock=false;renderMermaid(scheduled)}
 // Mermaid-blokken asynchroon renderen; de SVG-tekening mag de editor niet als 'bewerkt' markeren
-let mmdSeq=0;
+let mmdSeq=0,mmdTimer=null;
+const mmdGood=new Map(); // blokpositie -> laatst geslaagde {src,svg}, om de tekening te laten staan tijdens typen
+const mmdAt=b=>[...ed.querySelectorAll('.mmd')].indexOf(b);
+function mmdProblem(e){
+  const msg=String((e&&e.message)||e||'onbekende fout').replace(/\s+/g,' ').trim();
+  const line=/\bline\s+(\d+)/i.exec(msg);
+  return {line:line?+line[1]:0,msg:msg.length>160?msg.slice(0,157)+'…':msg};
+}
 async function mmdRenderInto(b){
   if(!hasMermaid)return;
   const out=b.querySelector('.mmd-out');if(!out)return;
-  const source=b.getAttribute('data-src')||'';
-  let html;
-  if(!source.trim())html='<div class="mmd-hint">Leeg diagram — klik om de Mermaid-bron te bewerken.</div>';
-  else{
-    try{const r=await mermaid.render('mmd-'+(++mmdSeq),source);html=r.svg}
-    catch(e){html='<div class="mmd-err">'+esc(String((e&&e.message)||e))+'</div><div class="mmd-hint">Klik om de bron te bewerken.</div>'}
+  const source=b.getAttribute('data-src')||'',idx=mmdAt(b);
+  if(!source.trim()){
+    lock=true;b.setAttribute('data-rendered','1');b.classList.remove('has-warn');
+    out.innerHTML='<div class="mmd-hint">Leeg diagram — klik om de Mermaid-bron te bewerken.</div>';
+    mo.takeRecords();lock=false;return;
+  }
+  const cached=mmdGood.get(idx);
+  if(cached&&cached.src===source){
+    lock=true;b.setAttribute('data-rendered','1');out.innerHTML=cached.svg;mo.takeRecords();lock=false;return;
+  }
+  // Het laatst getekende diagram blijft (gedimd) staan zolang de bron nog niet klopt
+  if(cached){lock=true;out.innerHTML='<div class="mmd-stale">'+cached.svg+'</div>';mo.takeRecords();lock=false}
+  let html=null,problem=null;
+  try{
+    if(typeof mermaid.parse==='function')await mermaid.parse(source);
+    html=(await mermaid.render('mmd-'+(++mmdSeq),source)).svg;
+    mmdGood.set(idx,{src:source,svg:html});
+  }catch(e){problem=mmdProblem(e)}
+  if(problem){
+    const prev=mmdGood.get(idx);
+    html=(prev?'<div class="mmd-stale">'+prev.svg+'</div>':'')
+      +'<div class="mmd-warn" title="'+esc(problem.msg)+'">⚠ Mermaid-syntax nog niet geldig'+(problem.line?' · regel '+problem.line:'')+'</div>';
   }
   if(!b.isConnected)return;
-  lock=true;b.setAttribute('data-rendered','1');out.innerHTML=html;mo.takeRecords();lock=false;
+  lock=true;b.setAttribute('data-rendered','1');b.classList.toggle('has-warn',!!problem);out.innerHTML=html;mo.takeRecords();lock=false;
 }
-function renderMermaid(){ed.querySelectorAll('.mmd').forEach(b=>{if(b.getAttribute('data-rendered')!=='1')mmdRenderInto(b)})}
-function fromSource(){histTouch(src.value);renderEditor(src.value);stats();persist()}
-function applyMD(md){src.value=md;renderEditor(md);stats();persist()}
+// Bij typen in de Markdown-bron pas tekenen als de gebruiker even stopt, zodat
+// half afgemaakte regels geen foutmeldingen laten flikkeren.
+function renderMermaid(scheduled){
+  if(!hasMermaid)return;
+  clearTimeout(mmdTimer);mmdTimer=null;
+  ed.querySelectorAll('.mmd').forEach(b=>{
+    if(b.getAttribute('data-rendered')==='1')return;
+    const c=mmdGood.get(mmdAt(b));
+    if(!c)return;
+    const out=b.querySelector('.mmd-out');
+    if(out){lock=true;out.innerHTML='<div class="mmd-stale">'+c.svg+'</div>';mo.takeRecords();lock=false}
+  });
+  const run=()=>{mmdTimer=null;ed.querySelectorAll('.mmd').forEach(b=>{if(b.isConnected&&b.getAttribute('data-rendered')!=='1')mmdRenderInto(b)})};
+  if(scheduled)mmdTimer=setTimeout(run,320);else run();
+}
+function fromSource(){histTouch(src.value);renderEditor(src.value,true);stats();persist()}
+function applyMD(md){mmdGood.clear();src.value=md;renderEditor(md);stats();persist()}
 function setMD(md){applyMD(md);histReset(md)}
 
 // Ongedaan maken / opnieuw: eigen geschiedenis op de Markdown-bron. De native
@@ -461,25 +505,41 @@ $('#imgFile').addEventListener('change',e=>{
 });
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!imgDlg.classList.contains('hide'))closeImageDialog()});
 
-// Meerregelige dialoog (o.a. Mermaid-bron)
+// Meerregelige dialoog (o.a. Mermaid-bron). Met `check` wordt de inhoud tijdens
+// het typen gecontroleerd; het resultaat verschijnt als één regel onder het veld.
 const txtDlg=$('#txtDlg');
-function askArea(title,value){
+function askArea(title,value,check){
   return new Promise(resolve=>{
     $('#txtTitle').textContent=title;
-    const area=$('#txtArea');area.value=value==null?'':value;
+    const area=$('#txtArea'),state=$('#txtState');
+    area.value=value==null?'':value;
+    state.textContent='';state.classList.remove('bad');
     txtDlg.classList.remove('hide');area.focus();area.setSelectionRange(area.value.length,area.value.length);
-    const done=v=>{txtDlg.classList.add('hide');$('#txtOk').onclick=null;$('#txtCancel').onclick=null;txtDlg.onmousedown=null;area.onkeydown=null;resolve(v)};
+    let vt=null;
+    const validate=async()=>{
+      if(!check)return;
+      const v=area.value;
+      if(!v.trim()){state.textContent='';state.classList.remove('bad');return}
+      try{await check(v);if(area.value!==v)return;state.textContent='';state.classList.remove('bad')}
+      catch(e){
+        if(area.value!==v)return;
+        const p=mmdProblem(e);
+        state.textContent='⚠ '+(p.line?'regel '+p.line+' · ':'')+p.msg;state.classList.add('bad');
+      }
+    };
+    const done=v=>{clearTimeout(vt);txtDlg.classList.add('hide');$('#txtOk').onclick=null;$('#txtCancel').onclick=null;txtDlg.onmousedown=null;area.onkeydown=null;area.oninput=null;resolve(v)};
     $('#txtOk').onclick=()=>done(area.value);
     $('#txtCancel').onclick=()=>done(null);
     txtDlg.onmousedown=e=>{if(e.target===txtDlg)done(null)};
     area.onkeydown=e=>{if(e.key==='Escape'){e.preventDefault();done(null)}else if((e.metaKey||e.ctrlKey)&&e.key==='Enter'){e.preventDefault();done(area.value)}};
+    area.oninput=()=>{clearTimeout(vt);vt=setTimeout(validate,280)};
   });
 }
 // Klik op een diagram om de Mermaid-bron te bewerken
 async function editDiagram(blk){
   if(!hasMermaid){toast('Mermaid is niet beschikbaar');return}
   const cur=docKind==='mmd'?src.value:(blk.getAttribute('data-src')||'');
-  const v=await askArea('Mermaid-bron',cur);
+  const v=await askArea('Mermaid-bron',cur,typeof mermaid.parse==='function'?s=>mermaid.parse(s):null);
   if(v==null)return;
   if(docKind==='mmd'){src.value=v;renderEditor(v);stats();persist();return}
   lock=true;blk.setAttribute('data-src',v);blk.removeAttribute('data-rendered');mo.takeRecords();lock=false;
@@ -1108,6 +1168,7 @@ async function reRenderDiagrams(){
   if(!hasMermaid)return;
   mermaidInit();
   const blocks=[...ed.querySelectorAll('.mmd')];
+  mmdGood.clear();
   lock=true;blocks.forEach(b=>b.removeAttribute('data-rendered'));mo.takeRecords();lock=false;
   await Promise.all(blocks.map(b=>mmdRenderInto(b)));
 }
@@ -1370,7 +1431,7 @@ $('#bTheme').onclick=()=>{
   const r=document.documentElement,dark=r.dataset.theme?r.dataset.theme==='dark':matchMedia('(prefers-color-scheme: dark)').matches;
   r.dataset.theme=dark?'light':'dark';
   if(hasMermaid){
-    mermaidInit();
+    mermaidInit();mmdGood.clear();
     lock=true;ed.querySelectorAll('.mmd').forEach(b=>b.removeAttribute('data-rendered'));mo.takeRecords();lock=false;
     renderMermaid();
   }
