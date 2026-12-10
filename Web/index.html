@@ -377,7 +377,7 @@ function mmdBlock(source){
   const d=document.createElement('div');
   d.className='mmd';d.setAttribute('contenteditable','false');d.setAttribute('data-src',source||'');
   d.title='Klik om te vergroten · Option-klik om de bron te bewerken';
-  const o=document.createElement('div');o.className='mmd-out';d.appendChild(o);
+  const o=document.createElement('div');o.className='mmd-out';o.textContent='\u200b';d.appendChild(o);
   return d;
 }
 const toHTML=md=>{

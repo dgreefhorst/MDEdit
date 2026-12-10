@@ -11,6 +11,7 @@ extension Notification.Name {
     static let mdFind = Notification.Name("mdFind")
     static let mdUndo = Notification.Name("mdUndo")
     static let mdZoom = Notification.Name("mdZoom")
+    static let mdSave = Notification.Name("mdSave")
     static let mdSaveAs = Notification.Name("mdSaveAs")
 }
 
@@ -37,8 +38,91 @@ struct MarkdownDocument: FileDocument {
     }
 }
 
+// Het systeemmenu toont "Bewaar" en "Bewaar als…" en trekt die titels zelf
+// (via het menu-item) weer recht; een aangepaste title/attributedTitle wordt
+// niet zichtbaar. Daarom vervangen we die twee items door eigen items met
+// dezelfde functie, zodat "Opslaan" en "Opslaan als…" onder elkaar staan.
+final class AppDelegate: NSObject, NSApplicationDelegate {
+    private var menuObserver: NSObjectProtocol?
+
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        installSaveMenuItems()
+        for delay in [0.05, 0.3, 1.0, 2.5] {
+            DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in
+                self?.installSaveMenuItems()
+            }
+        }
+        // SwiftUI bouwt de menu's soms opnieuw op; na zo'n rebuild herstellen we het.
+        menuObserver = NotificationCenter.default.addObserver(
+            forName: NSMenu.didAddItemNotification, object: nil, queue: .main
+        ) { [weak self] _ in
+            DispatchQueue.main.async { self?.installSaveMenuItems() }
+        }
+        Timer.scheduledTimer(withTimeInterval: 1.5, repeats: true) { [weak self] _ in
+            self?.installSaveMenuItems()
+        }
+    }
+
+    func applicationDidBecomeActive(_ notification: Notification) {
+        installSaveMenuItems()
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { [weak self] in
+            self?.installSaveMenuItems()
+        }
+    }
+
+    @objc private func saveDocumentFromMenu(_ sender: Any?) {
+        NotificationCenter.default.post(name: .mdSave, object: nil)
+    }
+
+    @objc private func saveDocumentAsFromMenu(_ sender: Any?) {
+        NotificationCenter.default.post(name: .mdSaveAs, object: nil)
+    }
+
+    private func installSaveMenuItems() {
+        guard let main = NSApp.mainMenu else { return }
+        let saveAction = #selector(saveDocumentFromMenu(_:))
+        let saveAsAction = #selector(saveDocumentAsFromMenu(_:))
+        let systemSave = NSSelectorFromString("saveDocument:")
+        let systemSaveAs = NSSelectorFromString("saveDocumentAs:")
+        for top in main.items {
+            guard let menu = top.submenu else { continue }
+            let hasOurs = menu.items.contains(where: { $0.action == saveAction || $0.action == saveAsAction })
+            guard let oldSave = menu.items.first(where: { $0.action == systemSave }),
+                  let oldSaveAs = menu.items.first(where: { $0.action == systemSaveAs }) else {
+                if hasOurs { return }
+                continue
+            }
+            guard let saveIndex = menu.items.firstIndex(of: oldSave) else { return }
+            // Dupliceer is de Option-variant van "Bewaar als…". Maak er een
+            // zelfstandig item van nu het bijbehorende systeemitem verdwijnt.
+            if let saveAsIndex = menu.items.firstIndex(of: oldSaveAs),
+               saveAsIndex + 1 < menu.items.count,
+               menu.items[saveAsIndex + 1].isAlternate {
+                let duplicate = menu.items[saveAsIndex + 1]
+                duplicate.isAlternate = false
+                duplicate.keyEquivalent = ""
+                duplicate.keyEquivalentModifierMask = []
+            }
+            if !hasOurs {
+                let saveItem = NSMenuItem(title: "Opslaan", action: saveAction, keyEquivalent: "s")
+                saveItem.target = self
+                let saveAsItem = NSMenuItem(title: "Opslaan als…", action: saveAsAction, keyEquivalent: "s")
+                saveAsItem.keyEquivalentModifierMask = [.command, .shift]
+                saveAsItem.target = self
+                menu.insertItem(saveAsItem, at: saveIndex)
+                menu.insertItem(saveItem, at: saveIndex)
+            }
+            menu.removeItem(oldSave)
+            menu.removeItem(oldSaveAs)
+            return
+        }
+    }
+}
+
 @main
 struct MarkdownEditorApp: App {
+    @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
+
     var body: some Scene {
         DocumentGroup(newDocument: MarkdownDocument()) { file in
             EditorView(text: file.$document.text, fileURL: file.fileURL)
@@ -46,12 +130,6 @@ struct MarkdownEditorApp: App {
                 .background(WindowAccessor())
         }
         .commands {
-            // "Opslaan als…" naast de systeemitems (Save en Duplicate). De sneltoets
-            // ⌘⇧S blijft van Duplicate; dit item schrijft naar een nieuwe locatie en
-            // gaat daar verder, zonder het originele bestand aan te passen.
-            CommandGroup(after: .saveItem) {
-                Button("Opslaan als…") { NotificationCenter.default.post(name: .mdSaveAs, object: nil) }
-            }
             // Ongedaan maken/opnieuw lopen via de eigen geschiedenis van de editor:
             // de standaard undo van WebKit is onbruikbaar omdat de editor de DOM
             // bij elke wijziging opnieuw opbouwt.

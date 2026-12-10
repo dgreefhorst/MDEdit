@@ -66,6 +66,7 @@ struct EditorView: NSViewRepresentable {
         var findObserver: NSObjectProtocol?
         var undoObserver: NSObjectProtocol?
         var zoomObserver: NSObjectProtocol?
+        var saveObserver: NSObjectProtocol?
         var saveAsObserver: NSObjectProtocol?
         var lastOpen = Date.distantPast
 
@@ -104,6 +105,13 @@ struct EditorView: NSViewRepresentable {
                 let action = note.object as? String ?? "reset"
                 web.evaluateJavaScript("window.mdZoom && window.mdZoom('\(action)')", completionHandler: nil)
             }
+            saveObserver = NotificationCenter.default.addObserver(
+                forName: .mdSave, object: nil, queue: .main
+            ) { [weak self] _ in
+                guard let self = self, let web = self.web,
+                      web.window?.isKeyWindow == true else { return }
+                self.saveCurrentDocument { _ in }
+            }
             saveAsObserver = NotificationCenter.default.addObserver(
                 forName: .mdSaveAs, object: nil, queue: .main
             ) { [weak self] _ in
@@ -118,6 +126,7 @@ struct EditorView: NSViewRepresentable {
             if let observer = findObserver { NotificationCenter.default.removeObserver(observer) }
             if let observer = undoObserver { NotificationCenter.default.removeObserver(observer) }
             if let observer = zoomObserver { NotificationCenter.default.removeObserver(observer) }
+            if let observer = saveObserver { NotificationCenter.default.removeObserver(observer) }
             if let observer = saveAsObserver { NotificationCenter.default.removeObserver(observer) }
         }
 

@@ -11,7 +11,7 @@ Vereist macOS 13+ en de Xcode Command Line Tools (`xcode-select --install`).
 Het script bouwt een universal app (Apple Silicon + Intel), maakt het icoon en ondertekent de app ad-hoc.
 
 ## Native functies (van macOS zelf)
-- Bestand-menu: Nieuw, Openen, Recent geopend, Opslaan, Opslaan als… (schrijft naar een nieuwe locatie en gaat daar verder), Duplicate, Hernoemen, Verplaatsen, Terugzetten naar versie
+- Bestand-menu: Nieuw, Openen, Recent geopend, Opslaan, Opslaan als… (schrijft naar een nieuwe locatie en gaat daar verder), Dupliceer, Wijzig naam…, Verplaats naar…, Vorige versie
 - Automatisch opslaan in het bestand zelf, met versiegeschiedenis
 - Meerdere vensters en tabbladen, "Open met…" in Finder, `.md` en `.mmd` worden aan deze app gekoppeld
 - Titelbalk met bestandsnaam en bewerkt-markering, Spotlight/QuickLook blijven werken
