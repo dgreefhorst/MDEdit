@@ -764,10 +764,11 @@ async function openZoom(blk){
   const r0=blk.getBoundingClientRect();
   zoomState.block=blk;
   let svg='';
-  mermaidInit({htmlLabels:false,theme:'default'});
+  mermaidInit({htmlLabels:true,theme:'default'});
   try{svg=(await mermaid.render('zoom-'+(++mmdSeq),source)).svg}catch(e){svg=''}finally{mermaidInit()}
   if(!svg){editDiagram(blk);return}
-  const vb=/viewBox="([\d.]+) ([\d.]+) ([\d.]+) ([\d.]+)"/.exec(svg);
+  svg=svgLabelsToText(svg);
+  const vb=/viewBox="(-?[\d.]+) (-?[\d.]+) (-?[\d.]+) (-?[\d.]+)"/.exec(svg);
   zoomState.w=vb?parseFloat(vb[3]):Math.max(1,Math.round(r0.width));
   zoomState.h=vb?parseFloat(vb[4]):Math.max(1,Math.round(r0.height));
   zoomPane.innerHTML=svg;
@@ -1111,11 +1112,12 @@ async function docxBytes(md){
   // Mermaid-diagrammen als afbeelding in de docx. Word's eigen SVG-engine geeft
   // mermaid's uitvoer niet goed weer (ook niet bij handmatig invoegen), dus rasteren
   // we het diagram en zetten we die afbeelding in het document.
-  mermaidInit({htmlLabels:false});
+  mermaidInit({htmlLabels:true});
   for(const dg of [...tpl.content.querySelectorAll('.mmd')]){
     const diagramSrc=dg.getAttribute('data-src')||'';
     if(!diagramSrc.trim())continue;
     let svg;try{svg=(await mermaid.render('mmdx-'+(++mmdSeq),diagramSrc)).svg}catch(e){continue}
+    svg=svgLabelsToText(svg);
     let png=null;try{png=await svgToPngBytes(svg)}catch(e){}
     if(!png)continue;
     const name='image'+(++imgN)+'.png',id='rId'+(hid++);
@@ -1313,6 +1315,127 @@ async function htmlWithDiagrams(md){
   }
   return docHTML(docName('')||'document',tpl.innerHTML);
 }
+// Mermaid zet labels met HTML standaard in een foreignObject. Voor export zetten
+// we die om naar echte SVG-tekst: zo blijven <b>/<i>/kleuren behouden en komt er
+// geen HTML in het bestand (foreignObject wordt door veel tekenprogramma's genegeerd).
+function svgLabelsToText(svg){
+  const NS='http://www.w3.org/2000/svg';
+  const host=document.createElement('div');
+  host.style.cssText='position:absolute;left:-100000px;top:0;visibility:hidden';
+  host.innerHTML=svg;
+  const root=host.querySelector('svg');
+  if(!root)return svg;
+  const vb=/viewBox="(-?[\d.]+) (-?[\d.]+) (-?[\d.]+) (-?[\d.]+)"/.exec(svg);
+  if(vb){root.setAttribute('width',vb[3]);root.setAttribute('height',vb[4])}
+  document.body.appendChild(host);
+  const metrics=new Map(),ascent=w=>{
+    const key=w.style+'|'+w.weight+'|'+w.size+'|'+w.family;
+    if(!metrics.has(key)){
+      const ctx=ascent.ctx||(ascent.ctx=document.createElement('canvas').getContext('2d'));
+      ctx.font=w.style+' '+w.weight+' '+w.size+'px '+w.family;
+      const m=ctx.measureText('Mg');
+      metrics.set(key,m.fontBoundingBoxAscent||w.size*0.8);
+    }
+    return metrics.get(key);
+  };
+  try{
+    root.querySelectorAll('foreignObject').forEach(fo=>{
+      const fr=fo.getBoundingClientRect();
+      const ox=parseFloat(fo.getAttribute('x'))||0,oy=parseFloat(fo.getAttribute('y'))||0;
+      const words=[];
+      const walker=document.createTreeWalker(fo,NodeFilter.SHOW_TEXT);
+      for(let n=walker.nextNode();n;n=walker.nextNode()){
+        if(!n.data.trim()||!n.parentElement)continue;
+        const cs=getComputedStyle(n.parentElement),rg=document.createRange(),re=/\S+/g;
+        for(let m;(m=re.exec(n.data));){
+          rg.setStart(n,m.index);rg.setEnd(n,m.index+m[0].length);
+          const r=rg.getBoundingClientRect();
+          if(r.width||r.height)words.push({s:m[0],x:r.left-fr.left,y:r.top-fr.top,end:r.left-fr.left+r.width,
+            weight:cs.fontWeight,style:cs.fontStyle,deco:cs.textDecorationLine,
+            fill:cs.color,size:parseFloat(cs.fontSize)||16,family:cs.fontFamily||''});
+        }
+      }
+      const frag=document.createDocumentFragment();
+      const inner=fo.firstElementChild,bg=inner?getComputedStyle(inner).backgroundColor:'';
+      if(bg&&!/^rgba?\(0, 0, 0, 0\)|transparent/.test(bg)){
+        const rc=document.createElementNS(NS,'rect');
+        rc.setAttribute('x',ox);rc.setAttribute('y',oy);
+        rc.setAttribute('width',fr.width);rc.setAttribute('height',fr.height);
+        rc.style.fill=bg;rc.style.opacity='1';frag.appendChild(rc);
+      }
+      const text=document.createElementNS(NS,'text');
+      text.setAttribute('xml:space','preserve');text.setAttribute('text-anchor','start');text.style.textAnchor='start';
+      const lines=new Map();
+      words.forEach(w=>{const k=Math.round(w.y*2)/2;if(!lines.has(k))lines.set(k,[]);lines.get(k).push(w)});
+      [...lines].sort((a,b)=>a[0]-b[0]).forEach(([top,ws])=>{
+        ws.sort((a,b)=>a.x-b.x);
+        const base=top+Math.max(...ws.map(ascent));
+        let run=null;
+        const flush=()=>{
+          if(!run)return;
+          const ts=document.createElementNS(NS,'tspan');
+          ts.setAttribute('x',(ox+run.x).toFixed(2));ts.setAttribute('y',(oy+base).toFixed(2));
+          ts.setAttribute('font-size',run.size);
+          if(run.family)ts.setAttribute('font-family',run.family);
+          if(+run.weight>=600)ts.setAttribute('font-weight',run.weight);
+          if(run.style!=='normal')ts.setAttribute('font-style',run.style);
+          if(run.deco&&run.deco!=='none')ts.setAttribute('text-decoration',run.deco);
+          if(run.fill)ts.setAttribute('fill',run.fill);
+          ts.textContent=run.text;text.appendChild(ts);run=null;
+        };
+        ws.forEach(w=>{
+          if(run&&run.weight===w.weight&&run.style===w.style&&run.deco===w.deco&&run.fill===w.fill
+            &&run.size===w.size&&run.family===w.family&&w.x-run.end>w.size*0.12&&w.x-run.end<=w.size*0.6){
+            run.text+=' '+w.s;run.end=w.end;
+          }else{flush();run={...w,text:w.s}}
+        });
+        flush();
+      });
+      if(words.length)frag.appendChild(text);
+      fo.parentNode.replaceChild(frag,fo);
+    });
+    // Diagrammen zonder HTML-labels (sequence, class) kunnen nog losse tags in
+    // hun tekst hebben; zet die om naar opgemaakte tspans.
+    root.querySelectorAll('text').forEach(tx=>{
+      if(tx.closest('foreignObject'))return;
+      const leaves=[...tx.querySelectorAll('tspan')].filter(e=>!e.querySelector('tspan'));
+      (leaves.length?leaves:[tx]).forEach(el=>{
+        const raw=el.textContent,re=/<\s*(\/?)\s*(b|strong|i|em|u|s|del|strike|code|br)\b[^>]*>/gi;
+        if(!re.test(raw))return;
+        re.lastIndex=0;
+        const st={b:0,i:0,u:0,s:0,code:0},frag=document.createDocumentFragment();
+        const add=t=>{
+          if(!t)return;
+          if(!st.b&&!st.i&&!st.u&&!st.s&&!st.code){frag.appendChild(document.createTextNode(t));return}
+          const ts=document.createElementNS(NS,'tspan');
+          if(st.b)ts.setAttribute('font-weight','bold');
+          if(st.i)ts.setAttribute('font-style','italic');
+          const d=[];if(st.u)d.push('underline');if(st.s)d.push('line-through');
+          if(d.length)ts.setAttribute('text-decoration',d.join(' '));
+          if(st.code)ts.setAttribute('font-family','ui-monospace,SFMono-Regular,Menlo,Consolas,monospace');
+          ts.textContent=t;frag.appendChild(ts);
+        };
+        let last=0,m;
+        while((m=re.exec(raw))){
+          add(raw.slice(last,m.index));
+          const close=!!m[1],tag=m[2].toLowerCase();
+          if(tag==='br'){
+            const ts=document.createElementNS(NS,'tspan');
+            ts.setAttribute('x',el.getAttribute('x')||'0');ts.setAttribute('dy','1.2em');ts.textContent=' ';
+            frag.appendChild(ts);
+          }else{
+            const k=tag==='b'||tag==='strong'?'b':tag==='i'||tag==='em'?'i':tag==='u'?'u':tag==='code'?'code':'s';
+            st[k]=close?Math.max(0,st[k]-1):st[k]+1;
+          }
+          last=re.lastIndex;
+        }
+        add(raw.slice(last));
+        el.textContent='';el.appendChild(frag);el.setAttribute('xml:space','preserve');
+      });
+    });
+    return root.outerHTML;
+  }finally{host.remove()}
+}
 // SVG-export (alleen voor een los .mmd-bestand): het diagram zelf als vector-SVG
 function cleanDiagramSvg(svg){
   // drop-shadow-filters worden door veel tekenprogramma's niet ondersteund; laat ze weg
@@ -1322,10 +1445,11 @@ function cleanDiagramSvg(svg){
 async function diagramSvg(source){
   if(!source.trim()||!hasMermaid)return '';
   let svg='';
-  mermaidInit({htmlLabels:false,theme:'default'});
+  mermaidInit({htmlLabels:true,theme:'default'});
   try{svg=(await mermaid.render('svgexp-'+(++mmdSeq),source)).svg}catch(e){svg=''}finally{mermaidInit()}
   if(!svg)return '';
-  const vb=/viewBox="([\d.]+) ([\d.]+) ([\d.]+) ([\d.]+)"/.exec(svg);
+  svg=svgLabelsToText(svg);
+  const vb=/viewBox="(-?[\d.]+) (-?[\d.]+) (-?[\d.]+) (-?[\d.]+)"/.exec(svg);
   svg=cleanDiagramSvg(svg);
   // los bestand: expliciete breedte/hoogte in plaats van width="100%"
   if(vb)svg=svg.replace(/<svg([^>]*?)\swidth="100%"/,'<svg$1 width="'+vb[3]+'" height="'+vb[4]+'"')
@@ -1343,9 +1467,10 @@ async function exportDiagramPdf(){
   if(mode==='source')setMode('wysiwyg');
   const out=block.querySelector('.mmd-out')||block,source=block.getAttribute('data-src')||'';
   let svg='';
-  mermaidInit({htmlLabels:false,theme:'default'});
+  mermaidInit({htmlLabels:true,theme:'default'});
   try{svg=(await mermaid.render('pdfexp-'+(++mmdSeq),source)).svg}catch(e){svg=''}finally{mermaidInit()}
-  const vb=svg&&/viewBox="([\d.]+) ([\d.]+) ([\d.]+) ([\d.]+)"/.exec(svg);
+  if(svg)svg=svgLabelsToText(svg);
+  const vb=svg&&/viewBox="(-?[\d.]+) (-?[\d.]+) (-?[\d.]+) (-?[\d.]+)"/.exec(svg);
   const w=vb?parseFloat(vb[3]):0,h=vb?parseFloat(vb[4]):0;
   if(!svg||!(w>0)||!(h>0)){toast('Geen diagram om te exporteren');return}
   lock=true;out.innerHTML=cleanDiagramSvg(svg);mo.takeRecords();lock=false;
