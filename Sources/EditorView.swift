@@ -37,7 +37,15 @@ struct EditorView: NSViewRepresentable {
         web.uiDelegate = context.coordinator
         context.coordinator.web = web
         if let url = Bundle.main.url(forResource: "index", withExtension: "html", subdirectory: "web") {
-            web.loadFileURL(url, allowingReadAccessTo: url.deletingLastPathComponent())
+            // WKWebView cachet file-URL's; met de wijzigingstijd in de URL laadt een
+            // nieuwe build altijd de nieuwe webpagina in plaats van een oude versie.
+            var target = url
+            if let date = (try? FileManager.default.attributesOfItem(atPath: url.path))?[.modificationDate] as? Date,
+               var comps = URLComponents(url: url, resolvingAgainstBaseURL: false) {
+                comps.query = "v=\(Int(date.timeIntervalSince1970))"
+                target = comps.url ?? url
+            }
+            web.loadFileURL(target, allowingReadAccessTo: url.deletingLastPathComponent())
         }
         return web
     }
