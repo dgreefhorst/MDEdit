@@ -26,12 +26,25 @@ button.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
 .sep{width:1px;height:20px;background:var(--line);margin:0 4px}
 .spacer{flex:1}
 select{border-color:var(--line);background:var(--surface)}
-main{flex:1;min-height:0;display:flex}
+main{flex:1;min-height:0;display:flex;position:relative}
 .pane{flex:1;min-width:0;overflow:auto;background:var(--surface)}
 .pane+.pane{border-left:1px solid var(--line)}
 #editor{max-width:820px;margin:0 auto;padding:28px 24px 80px;outline:none;min-height:100%}
 #src{width:100%;height:100%;border:0;resize:none;padding:24px;background:var(--surface);color:var(--ink);font:13.5px/1.6 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;outline:none}
 .hide{display:none}
+#start{position:absolute;inset:0;z-index:5;display:flex;align-items:flex-start;justify-content:center;padding:48px 20px;background:var(--surface);overflow:auto}
+#start.hide{display:none}
+#start .start-card{width:min(540px,100%);display:flex;flex-direction:column;gap:10px}
+#start h2{margin:0;font-size:1.5em}
+#start .start-sub{margin:0 0 6px;color:var(--muted);font-size:14px}
+#start h3{margin:8px 0 0;font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+#recentList{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+#recentList button{display:flex;flex-direction:column;align-items:flex-start;gap:1px;width:100%;text-align:left;padding:9px 12px;border:0;border-bottom:1px solid var(--line);border-radius:0;min-height:0}
+#recentList button:last-child{border-bottom:0}
+#recentList .r-name{font-weight:600;font-size:14px}
+#recentList .r-dir{font-size:12px;color:var(--muted);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#recentEmpty{padding:10px 12px;border:1px solid var(--line);border-radius:8px;color:var(--muted);font-size:13px}
+#start .start-actions{display:flex;gap:8px;align-items:center;margin-top:2px}
 #editor h1,#editor h2,#editor h3,#editor h4{line-height:1.25;margin:1.4em 0 .5em}
 #editor h1{font-size:2em;border-bottom:1px solid var(--line);padding-bottom:.25em}
 #editor h2{font-size:1.5em}#editor h3{font-size:1.2em}
@@ -112,7 +125,7 @@ footer{display:flex;gap:16px;padding:4px 12px;font-size:12px;color:var(--muted);
 .zoombar{display:flex;gap:6px;align-items:center;padding:6px 8px;border-radius:10px;background:var(--surface);border:1px solid var(--line)}
 #zoomPct{font-size:12px;color:var(--muted);min-width:46px;text-align:center}
 html.pdfmode body{display:block;background:#fff}
-html.pdfmode header,html.pdfmode .tb,html.pdfmode footer,html.pdfmode #toast{display:none!important}
+html.pdfmode header,html.pdfmode .tb,html.pdfmode footer,html.pdfmode #toast,html.pdfmode #start{display:none!important}
 html.pdfmode main{display:block}
 html.pdfmode #ps{display:none!important}
 html.pdfmode .pane{overflow:visible;border:0;background:#fff;height:auto}
@@ -129,7 +142,7 @@ html.pdfmode #editor .mmd{margin:0;padding:0;border:0;background:none;overflow:v
 ::highlight(md-find-current){background:#ffb020;color:#1f2328}
 html.docpdf{background:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 html.docpdf body{display:block;height:auto;width:642px;background:#fff;color:#1f2328}
-html.docpdf header,html.docpdf .tb,html.docpdf footer,html.docpdf #toast,html.docpdf #find{display:none!important}
+html.docpdf header,html.docpdf .tb,html.docpdf footer,html.docpdf #toast,html.docpdf #find,html.docpdf #start{display:none!important}
 html.docpdf main{display:block}
 html.docpdf #ps{display:none!important}
 html.docpdf .pane{overflow:visible;border:0;background:#fff;height:auto}
@@ -213,6 +226,18 @@ html.wide-half #editor{max-width:calc((820px + 100%) / 2)}
   <button id="findClose" title="Sluiten (Esc)">✕</button>
 </div>
 <main id="main">
+  <div id="start" class="hide">
+    <div class="start-card">
+      <h2>Welkom bij MDEdit</h2>
+      <p class="start-sub">Open een recent bestand of begin een nieuw document.</p>
+      <h3>Recent bestand</h3>
+      <div id="recentList"><div id="recentEmpty">Nog geen recente bestanden.</div></div>
+      <div class="start-actions">
+        <button id="startNew" class="primary">Nieuw leeg document</button>
+        <button id="startOpen">Openen…</button>
+      </div>
+    </div>
+  </div>
   <div class="pane" id="pe"><div id="editor" contenteditable="true" spellcheck="true"></div></div>
   <div class="pane hide" id="ps"><textarea id="src" spellcheck="false" placeholder="Markdown…"></textarea></div>
 </main>
@@ -1767,6 +1792,33 @@ $('#bTheme').onclick=()=>{
   }
 };
 
+// Startscherm met recente bestanden (alleen in de app, via de native brug)
+let startDismissed=false;
+function recentHandler(){return window.webkit&&webkit.messageHandlers&&webkit.messageHandlers.recent}
+window.mdRecentFiles=function(list){
+  const box=$('#recentList');box.textContent='';
+  if(!Array.isArray(list)||!list.length){
+    const d=document.createElement('div');d.id='recentEmpty';d.textContent='Nog geen recente bestanden.';box.appendChild(d);return;
+  }
+  list.slice(0,10).forEach(item=>{
+    const b=document.createElement('button');
+    const n=document.createElement('span');n.className='r-name';n.textContent=item.name||String(item.path||'').split('/').pop();
+    const dir=document.createElement('span');dir.className='r-dir';dir.textContent=String(item.path||'').replace(/\/[^/]*$/,'');
+    b.append(n,dir);b.title=item.path||'';
+    b.onclick=()=>{const h=recentHandler();if(h)h.postMessage({action:'open',path:item.path})};
+    box.appendChild(b);
+  });
+};
+function showStart(){
+  const h=recentHandler();if(!h)return;
+  $('#start').classList.remove('hide');
+  h.postMessage({action:'list'});
+  if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();
+}
+function hideStart(){$('#start').classList.add('hide')}
+$('#startNew').onclick=()=>{startDismissed=true;hideStart();ed.focus()};
+$('#startOpen').onclick=()=>{const h=recentHandler();if(h)h.postMessage({action:'openPanel'})};
+
 // Start
 const demo=`# Welkom bij MDEdit
 
@@ -1811,6 +1863,7 @@ document.documentElement.classList.add('app');
 // Swift -> editor: naam, tekst én soort (.md/.mmd) in één keer, zodat een diagram nooit op de verkeerde tekst rendert
 window.nativeSetDoc=function(ext,name,md){
   bridgeReady=true;
+  const untitled=!name;
   if(name)fname=name;
   const k=String(ext||'').toLowerCase()==='mmd'?'mmd':'md';
   const kindChanged=k!==docKind;
@@ -1818,6 +1871,7 @@ window.nativeSetDoc=function(ext,name,md){
   if(kindChanged||md!==src.value){fromNative=true;setMD(md);fromNative=false;}
   if(kindChanged)setMode(k==='mmd'?'wysiwyg':mode);
   dirty=false;label();
+  if(untitled&&!src.value.trim()&&!startDismissed)showStart();else hideStart();
 };
 window.__toast=toast;
 

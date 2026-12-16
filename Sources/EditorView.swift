@@ -32,6 +32,7 @@ struct EditorView: NSViewRepresentable {
         config.userContentController.add(context.coordinator, name: "export")
         config.userContentController.add(context.coordinator, name: "images")
         config.userContentController.add(context.coordinator, name: "links")
+        config.userContentController.add(context.coordinator, name: "recent")
         let web = WKWebView(frame: .zero, configuration: config)
         web.navigationDelegate = context.coordinator
         web.uiDelegate = context.coordinator
@@ -60,6 +61,7 @@ struct EditorView: NSViewRepresentable {
         web.configuration.userContentController.removeScriptMessageHandler(forName: "export")
         web.configuration.userContentController.removeScriptMessageHandler(forName: "images")
         web.configuration.userContentController.removeScriptMessageHandler(forName: "links")
+        web.configuration.userContentController.removeScriptMessageHandler(forName: "recent")
     }
 
     final class Coordinator: NSObject, WKScriptMessageHandler, WKNavigationDelegate, WKUIDelegate {
@@ -208,10 +210,74 @@ struct EditorView: NSViewRepresentable {
                 }
                 return
             }
+            if message.name == "recent" {
+                let payload = message.body as? [String: Any] ?? [:]
+                switch payload["action"] as? String {
+                case "open":
+                    if let path = payload["path"] as? String {
+                        openURLInNewDocument(URL(fileURLWithPath: path))
+                    }
+                case "openPanel":
+                    openRecentPanel()
+                case "clear":
+                    NSDocumentController.shared.clearRecentDocuments(nil)
+                    sendRecentFiles()
+                default:
+                    sendRecentFiles()
+                }
+                return
+            }
             guard let string = message.body as? String else { return }
             lastFromJS = string
             lastPushed = nil
             if parent.text != string { parent.text = string }
+        }
+
+        // Recente bestanden voor het startscherm
+        private func sendRecentFiles() {
+            let items: [[String: String]] = NSDocumentController.shared.recentDocumentURLs.compactMap { url in
+                guard FileManager.default.fileExists(atPath: url.path) else { return nil }
+                return ["name": url.lastPathComponent, "path": url.path]
+            }
+            web?.callAsyncJavaScript("window.mdRecentFiles ? mdRecentFiles(r) : null",
+                                     arguments: ["r": items], in: nil, in: .page, completionHandler: nil)
+        }
+
+        private func openRecentPanel() {
+            let panel = NSOpenPanel()
+            panel.allowsMultipleSelection = false
+            panel.canChooseDirectories = false
+            panel.allowedContentTypes = [.markdownDoc, .mermaidDiagram, .plainText]
+            let handle: (NSApplication.ModalResponse) -> Void = { [weak self] response in
+                guard let self, response == .OK, let url = panel.url else { return }
+                self.openURLInNewDocument(url)
+            }
+            if let window = web?.window {
+                panel.beginSheetModal(for: window, completionHandler: handle)
+            } else {
+                handle(panel.runModal())
+            }
+        }
+
+        private func openURLInNewDocument(_ url: URL) {
+            guard FileManager.default.fileExists(atPath: url.path) else {
+                notify("Bestand niet gevonden: " + url.lastPathComponent)
+                sendRecentFiles()
+                return
+            }
+            let current = document
+            let blankUntitled = current?.fileURL == nil && !(current?.isDocumentEdited ?? true)
+            NSDocumentController.shared.openDocument(withContentsOf: url, display: true) { [weak self] doc, _, error in
+                guard let self else { return }
+                if let error {
+                    self.notify("Kan bestand niet openen: " + error.localizedDescription)
+                    return
+                }
+                if blankUntitled, let current, current !== doc, !current.isDocumentEdited {
+                    current.close()
+                }
+                self.sendRecentFiles()
+            }
         }
 
         // Exportbestand opslaan via het standaard macOS-opslaanpaneel
