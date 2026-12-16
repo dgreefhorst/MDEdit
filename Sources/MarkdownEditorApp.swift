@@ -10,6 +10,7 @@ extension Notification.Name {
     static let mdSetMode = Notification.Name("mdSetMode")
     static let mdFind = Notification.Name("mdFind")
     static let mdUndo = Notification.Name("mdUndo")
+    static let mdPastePlain = Notification.Name("mdPastePlain")
     static let mdZoom = Notification.Name("mdZoom")
     static let mdSave = Notification.Name("mdSave")
     static let mdSaveAs = Notification.Name("mdSaveAs")
@@ -165,6 +166,10 @@ struct MarkdownEditorApp: App {
                     .keyboardShortcut("z", modifiers: [.command])
                 Button("Opnieuw") { NotificationCenter.default.post(name: .mdUndo, object: "redo") }
                     .keyboardShortcut("z", modifiers: [.command, .shift])
+            }
+            CommandGroup(after: .pasteboard) {
+                Button("Plakken zonder opmaak") { NotificationCenter.default.post(name: .mdPastePlain, object: nil) }
+                    .keyboardShortcut("v", modifiers: [.command, .shift])
             }
             CommandMenu("Weergave") {
                 Button("Editor") { NotificationCenter.default.post(name: .mdSetMode, object: "wysiwyg") }

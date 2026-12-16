@@ -541,6 +541,24 @@ function histRedoStep(){
   histRestore();updateHistButtons();
 }
 window.mdUndo=action=>{action==='redo'?histRedoStep():histUndoStep()};
+window.mdPastePlain=function(text){
+  if(typeof text!=='string'||!text)return;
+  if(document.activeElement===src){
+    const a=src.selectionStart,b=src.selectionEnd;
+    src.setRangeText(text,a,b,'end');
+    fromSource();
+    return;
+  }
+  const ae=document.activeElement;
+  if(ae&&ae!==document.body&&ae!==ed&&!ed.contains(ae))return;
+  ed.focus();
+  const s=getSelection();
+  if(!s.rangeCount||!s.anchorNode||!ed.contains(s.anchorNode)){
+    const r=document.createRange();r.selectNodeContents(ed);r.collapse(false);s.removeAllRanges();s.addRange(r);
+  }
+  document.execCommand('insertText',false,text);
+  fromEditor();sync();
+};
 src.addEventListener('input',fromSource);
 // Scroll synchroon houden in gesplitste weergave
 function link(a,b){
@@ -853,7 +871,11 @@ function sync(){
 document.addEventListener('selectionchange',sync);
 
 // Markdown-sneltoetsen tijdens typen: "# ", "- ", "1. ", "> ", "```", "---"
+let plainPaste=false;
 ed.addEventListener('keydown',e=>{
+  if((e.ctrlKey||e.metaKey)&&e.shiftKey&&e.key.toLowerCase()==='v'){
+    plainPaste=true;setTimeout(()=>{plainPaste=false},300);return;
+  }
   if((e.ctrlKey||e.metaKey)&&!e.altKey&&!e.shiftKey){
     const k=e.key.toLowerCase();
     if(k==='k'){e.preventDefault();action('link');return}
@@ -878,8 +900,10 @@ ed.addEventListener('keydown',e=>{
   else if(txt==='```'){e.preventDefault();blk.textContent='';exec('formatBlock','pre')}
 });
 ed.addEventListener('paste',e=>{
+  const plain=plainPaste;plainPaste=false;
   const h=e.clipboardData.getData('text/html'),t=e.clipboardData.getData('text/plain');
   e.preventDefault();
+  if(plain){window.mdPastePlain(t);return}
   if(h)insertHTML(clean(h)); else if(t)insertHTML(toHTML(t));
 });
 ed.addEventListener('click',e=>{

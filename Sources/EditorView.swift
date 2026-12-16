@@ -75,6 +75,7 @@ struct EditorView: NSViewRepresentable {
         var modeObserver: NSObjectProtocol?
         var findObserver: NSObjectProtocol?
         var undoObserver: NSObjectProtocol?
+        var pasteObserver: NSObjectProtocol?
         var zoomObserver: NSObjectProtocol?
         var saveObserver: NSObjectProtocol?
         var saveAsObserver: NSObjectProtocol?
@@ -112,6 +113,17 @@ struct EditorView: NSViewRepresentable {
                 let action = note.object as? String ?? "undo"
                 web.evaluateJavaScript("window.mdUndo && window.mdUndo('\(action)')", completionHandler: nil)
             }
+            pasteObserver = NotificationCenter.default.addObserver(
+                forName: .mdPastePlain, object: nil, queue: .main
+            ) { [weak self] _ in
+                guard let self = self, let web = self.web,
+                      web.window?.isKeyWindow == true,
+                      let text = NSPasteboard.general.string(forType: .string),
+                      !text.isEmpty else { return }
+                web.callAsyncJavaScript("window.mdPastePlain && mdPastePlain(t)",
+                                        arguments: ["t": text], in: nil, in: .page,
+                                        completionHandler: nil)
+            }
             zoomObserver = NotificationCenter.default.addObserver(
                 forName: .mdZoom, object: nil, queue: .main
             ) { [weak self] note in
@@ -140,6 +152,7 @@ struct EditorView: NSViewRepresentable {
             if let observer = modeObserver { NotificationCenter.default.removeObserver(observer) }
             if let observer = findObserver { NotificationCenter.default.removeObserver(observer) }
             if let observer = undoObserver { NotificationCenter.default.removeObserver(observer) }
+            if let observer = pasteObserver { NotificationCenter.default.removeObserver(observer) }
             if let observer = zoomObserver { NotificationCenter.default.removeObserver(observer) }
             if let observer = saveObserver { NotificationCenter.default.removeObserver(observer) }
             if let observer = saveAsObserver { NotificationCenter.default.removeObserver(observer) }
