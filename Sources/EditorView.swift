@@ -79,9 +79,14 @@ struct EditorView: NSViewRepresentable {
         var saveObserver: NSObjectProtocol?
         var saveAsObserver: NSObjectProtocol?
         var lastOpen = Date.distantPast
+        private static var launchDocumentTaken = false
+        private let isLaunchDocument: Bool
+        private var initialPushDone = false
 
         init(_ parent: EditorView) {
             self.parent = parent
+            self.isLaunchDocument = !Coordinator.launchDocumentTaken
+            Coordinator.launchDocumentTaken = true
             super.init()
             modeObserver = NotificationCenter.default.addObserver(
                 forName: .mdSetMode, object: nil, queue: .main
@@ -161,7 +166,12 @@ struct EditorView: NSViewRepresentable {
             lastPushed = text
             lastKind = kind
             lastName = name
-            web?.callAsyncJavaScript("nativeSetDoc(k,n,t)", arguments: ["k": kind, "n": name, "t": text], in: nil, in: .page, completionHandler: nil)
+            let allowStart = isLaunchDocument && !initialPushDone
+            initialPushDone = true
+            web?.callAsyncJavaScript("nativeSetDoc(k,n,t,s,r)",
+                                     arguments: ["k": kind, "n": name, "t": text, "s": allowStart,
+                                                 "r": allowStart ? recentItems() : []],
+                                     in: nil, in: .page, completionHandler: nil)
         }
 
         // Editor -> Swift (elke wijziging of exportverzoek)
@@ -234,13 +244,16 @@ struct EditorView: NSViewRepresentable {
         }
 
         // Recente bestanden voor het startscherm
-        private func sendRecentFiles() {
-            let items: [[String: String]] = NSDocumentController.shared.recentDocumentURLs.compactMap { url in
+        private func recentItems() -> [[String: String]] {
+            NSDocumentController.shared.recentDocumentURLs.compactMap { url in
                 guard FileManager.default.fileExists(atPath: url.path) else { return nil }
                 return ["name": url.lastPathComponent, "path": url.path]
             }
+        }
+
+        private func sendRecentFiles() {
             web?.callAsyncJavaScript("window.mdRecentFiles ? mdRecentFiles(r) : null",
-                                     arguments: ["r": items], in: nil, in: .page, completionHandler: nil)
+                                     arguments: ["r": recentItems()], in: nil, in: .page, completionHandler: nil)
         }
 
         private func openRecentPanel() {

@@ -32,9 +32,9 @@ main{flex:1;min-height:0;display:flex;position:relative}
 #editor{max-width:820px;margin:0 auto;padding:28px 24px 80px;outline:none;min-height:100%}
 #src{width:100%;height:100%;border:0;resize:none;padding:24px;background:var(--surface);color:var(--ink);font:13.5px/1.6 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;outline:none}
 .hide{display:none}
-#start{position:absolute;inset:0;z-index:5;display:flex;align-items:flex-start;justify-content:center;padding:48px 20px;background:var(--surface);overflow:auto}
+#start{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(0,0,0,.35)}
 #start.hide{display:none}
-#start .start-card{width:min(540px,100%);display:flex;flex-direction:column;gap:10px}
+#start .start-card{width:min(440px,90vw);max-height:85vh;overflow:auto;display:flex;flex-direction:column;gap:10px;padding:16px;background:var(--surface);border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.25)}
 #start h2{margin:0;font-size:1.5em}
 #start .start-sub{margin:0 0 6px;color:var(--muted);font-size:14px}
 #start h3{margin:8px 0 0;font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
@@ -1809,10 +1809,10 @@ window.mdRecentFiles=function(list){
     box.appendChild(b);
   });
 };
-function showStart(){
+function showStart(recent){
   const h=recentHandler();if(!h)return;
+  if(Array.isArray(recent))window.mdRecentFiles(recent);else h.postMessage({action:'list'});
   $('#start').classList.remove('hide');
-  h.postMessage({action:'list'});
   if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();
 }
 function hideStart(){$('#start').classList.add('hide')}
@@ -1861,7 +1861,7 @@ let widthInit=0;try{widthInit=parseInt(localStorage.getItem('md-editor-wide'),10
 applyWidth(widthInit);
 document.documentElement.classList.add('app');
 // Swift -> editor: naam, tekst én soort (.md/.mmd) in één keer, zodat een diagram nooit op de verkeerde tekst rendert
-window.nativeSetDoc=function(ext,name,md){
+window.nativeSetDoc=function(ext,name,md,allowStart,recent){
   bridgeReady=true;
   const untitled=!name;
   if(name)fname=name;
@@ -1871,7 +1871,7 @@ window.nativeSetDoc=function(ext,name,md){
   if(kindChanged||md!==src.value){fromNative=true;setMD(md);fromNative=false;}
   if(kindChanged)setMode(k==='mmd'?'wysiwyg':mode);
   dirty=false;label();
-  if(untitled&&!src.value.trim()&&!startDismissed)showStart();else hideStart();
+  if(allowStart&&untitled&&!src.value.trim()&&!startDismissed)showStart(recent);else hideStart();
 };
 window.__toast=toast;
 

@@ -46,6 +46,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var menuObserver: NSObjectProtocol?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        replaceLaunchOpenPanelIfNeeded()
+        for delay in [0.05, 0.2, 0.5] {
+            DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in
+                self?.replaceLaunchOpenPanelIfNeeded()
+            }
+        }
+        NotificationCenter.default.addObserver(forName: NSWindow.didBecomeKeyNotification, object: nil, queue: .main) { [weak self] _ in
+            DispatchQueue.main.async { self?.replaceLaunchOpenPanelIfNeeded() }
+        }
         installSaveMenuItems()
         for delay in [0.05, 0.3, 1.0, 2.5] {
             DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in
@@ -67,6 +76,24 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         installSaveMenuItems()
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { [weak self] in
             self?.installSaveMenuItems()
+        }
+    }
+
+    private var didReplaceLaunchPanel = false
+
+    // DocumentGroup toont bij het opstarten het systeem-Open-paneel. Vervang dat
+    // door een leeg document, zodat het editor-startscherm met recente bestanden verschijnt.
+    private func replaceLaunchOpenPanelIfNeeded() {
+        guard !didReplaceLaunchPanel else { return }
+        let visible = NSApp.windows.filter { $0.isVisible }
+        guard visible.count == 1, let panel = visible.first as? NSOpenPanel else {
+            if visible.contains(where: { !($0 is NSOpenPanel) }) { didReplaceLaunchPanel = true }
+            return
+        }
+        didReplaceLaunchPanel = true
+        panel.cancel(nil)
+        DispatchQueue.main.async {
+            NSApp.sendAction(#selector(NSDocumentController.newDocument(_:)), to: nil, from: nil)
         }
     }
 
