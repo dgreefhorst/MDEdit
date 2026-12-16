@@ -351,6 +351,7 @@ function mmdCheatHTML(key){
 }
 const td=new TurndownService({headingStyle:'atx',codeBlockStyle:'fenced',bulletListMarker:'-',emDelimiter:'*',strongDelimiter:'**',hr:'---'});
 td.addRule('strike',{filter:['del','s','strike'],replacement:c=>'~~'+c+'~~'});
+td.addRule('underline',{filter:n=>['U','INS'].includes(n.nodeName)||(n.nodeName==='SPAN'&&/underline/i.test(n.style.textDecoration||n.style.textDecorationLine||'')),replacement:c=>'<u>'+c+'</u>'});
 td.addRule('task',{filter:n=>n.nodeName==='INPUT'&&n.type==='checkbox',replacement:(c,n)=>n.checked?'[x] ':'[ ] '});
 td.addRule('table',{filter:'table',replacement:(c,n)=>{
   const rows=[...n.rows].map(r=>[...r.cells].map(x=>td.turndown(x.innerHTML).replace(/\n+/g,' ').replace(/\|/g,'\\|').trim()));
@@ -828,7 +829,13 @@ document.addEventListener('selectionchange',sync);
 
 // Markdown-sneltoetsen tijdens typen: "# ", "- ", "1. ", "> ", "```", "---"
 ed.addEventListener('keydown',e=>{
-  if((e.ctrlKey||e.metaKey)&&e.key==='k'){e.preventDefault();action('link');return}
+  if((e.ctrlKey||e.metaKey)&&!e.altKey&&!e.shiftKey){
+    const k=e.key.toLowerCase();
+    if(k==='k'){e.preventDefault();action('link');return}
+    if(k==='b'){e.preventDefault();action('bold');return}
+    if(k==='i'){e.preventDefault();action('italic');return}
+    if(k==='u'){e.preventDefault();action('underline');return}
+  }
   if(e.key!==' '&&e.key!=='Enter')return;
   const s=getSelection();if(!s.isCollapsed||!s.anchorNode||s.anchorNode.nodeType!==3)return;
   const blk=s.anchorNode.parentElement.closest('p,div');if(!blk||blk===ed||blk.closest('li,pre'))return;
