@@ -14,6 +14,7 @@ extension Notification.Name {
     static let mdZoom = Notification.Name("mdZoom")
     static let mdSave = Notification.Name("mdSave")
     static let mdSaveAs = Notification.Name("mdSaveAs")
+    static let mdInsertFrontMatter = Notification.Name("mdInsertFrontMatter")
 }
 
 struct MarkdownDocument: FileDocument {
@@ -193,6 +194,10 @@ struct MarkdownEditorApp: App {
                     .keyboardShortcut("g", modifiers: [.command])
                 Button("Vorige treffer") { NotificationCenter.default.post(name: .mdFind, object: "prev") }
                     .keyboardShortcut("g", modifiers: [.command, .shift])
+            }
+            CommandMenu("Invoegen") {
+                Button("Front matter invoegen") { NotificationCenter.default.post(name: .mdInsertFrontMatter, object: nil) }
+                    .keyboardShortcut("f", modifiers: [.command, .option])
             }
         }
     }

@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>MDEdit</title>
 <style>
-:root{--bg:#f6f5f1;--surface:#fff;--ink:#1f2328;--muted:#6b7280;--line:#dcdad2;--accent:#1d5fd0;--accent-soft:#e6eefb;--code:#f0eee8;--warn-ink:#8a5a00;--warn-bg:#fff4dd;--warn-line:#ecd8a6;--text-zoom:1;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#17181a;--surface:#1f2123;--ink:#e6e6e3;--muted:#9a9a96;--line:#34363a;--accent:#6ea2ff;--accent-soft:#25324a;--code:#2a2c30;--warn-ink:#e7c185;--warn-bg:#3a3122;--warn-line:#57472a;color-scheme:dark}}
-:root[data-theme="dark"]{--bg:#17181a;--surface:#1f2123;--ink:#e6e6e3;--muted:#9a9a96;--line:#34363a;--accent:#6ea2ff;--accent-soft:#25324a;--code:#2a2c30;--warn-ink:#e7c185;--warn-bg:#3a3122;--warn-line:#57472a;color-scheme:dark}
+:root{--bg:#f6f5f1;--surface:#fff;--ink:#1f2328;--muted:#6b7280;--line:#dcdad2;--accent:#1d5fd0;--accent-soft:#e6eefb;--code:#f0eee8;--warn-ink:#8a5a00;--warn-bg:#fff4dd;--warn-line:#ecd8a6;--fm-key:#1a7f37;--fm-val:#cf222e;--text-zoom:1;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#17181a;--surface:#1f2123;--ink:#e6e6e3;--muted:#9a9a96;--line:#34363a;--accent:#6ea2ff;--accent-soft:#25324a;--code:#2a2c30;--warn-ink:#e7c185;--warn-bg:#3a3122;--warn-line:#57472a;--fm-key:#7ee787;--fm-val:#ff7b72;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#17181a;--surface:#1f2123;--ink:#e6e6e3;--muted:#9a9a96;--line:#34363a;--accent:#6ea2ff;--accent-soft:#25324a;--code:#2a2c30;--warn-ink:#e7c185;--warn-bg:#3a3122;--warn-line:#57472a;--fm-key:#7ee787;--fm-val:#ff7b72;color-scheme:dark}
 html{scroll-padding-top:env(safe-area-inset-top,0px);height:100%}
 *{box-sizing:border-box}
 body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;display:flex;flex-direction:column}
@@ -88,6 +88,12 @@ footer{display:flex;gap:16px;padding:4px 12px;font-size:12px;color:var(--muted);
 #editor .mmd-stale{opacity:.55}
 #editor .mmd.has-warn{border-color:var(--warn-line)}
 #editor .mmd-hint{color:#6b7280;font-size:13px;padding:14px}
+#editor .fm{margin:0 0 1.2em;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:transparent;font:13px/1.55 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;white-space:pre-wrap;overflow-x:auto}
+#editor .fm[contenteditable=false]{cursor:pointer}
+#editor .fm-line{min-height:1.55em}
+#editor .fm-key{color:var(--fm-key)}
+#editor .fm-val{color:var(--fm-val)}
+#editor .fm-comment{color:var(--muted)}
 #txtDlg{position:fixed;inset:0;background:rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;z-index:20}
 #txtDlg.hide{display:none}
 #txtDlg .dlg{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px;width:min(660px,92vw);display:flex;flex-direction:column;gap:10px;box-shadow:0 10px 30px rgba(0,0,0,.25)}
@@ -153,6 +159,8 @@ html.docpdf #editor blockquote{color:#555}
 html.docpdf #editor a{color:#1d5fd0}
 html.docpdf #editor table th,html.docpdf #editor table td{border-color:#dcdad2}
 html.docpdf #editor hr{border-color:#dcdad2}
+html.docpdf #editor .fm-key{color:#1a7f37}
+html.docpdf #editor .fm-val{color:#cf222e}
 html.docpdf #editor .mmd{margin:0;padding:0;border:0;background:none;overflow:visible}
 html.docpdf #editor h1,html.docpdf #editor h2,html.docpdf #editor h3,html.docpdf #editor h4{break-after:avoid;page-break-after:avoid}
 html.docpdf #editor pre,html.docpdf #editor blockquote,html.docpdf #editor table,html.docpdf #editor img,html.docpdf #editor .mmd{break-inside:avoid;page-break-inside:avoid}
@@ -197,6 +205,7 @@ html.wide-half #editor{max-width:calc((820px + 100%) / 2)}
     <button data-c="link" class="ic" title="Link (Ctrl+K)" aria-label="Link"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1.5 1.5"/><path d="M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1.5-1.5"/></svg></button>
     <button data-c="image" class="ic" title="Afbeelding invoegen (URL of bestand)" aria-label="Afbeelding"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="9" r="1.5"/><path d="m21 16-5-5-8 8"/></svg></button>
     <button data-c="table" class="ic" title="Tabel invoegen" aria-label="Tabel"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18"/><path d="M12 4v16"/></svg></button>
+    <button data-c="frontmatter" id="bInsertFm" class="ic" title="Front matter invoegen" aria-label="Front matter invoegen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16"/><path d="M4 10h6"/><path d="M4 14h5"/><path d="M4 18h16"/><path d="M14 10h6"/><path d="M13 14h7"/></svg></button>
     <button id="bInsertMmd" class="ic" title="Diagram invoegen" aria-label="Diagram invoegen"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="4" width="7" height="5.5" rx="1"/><rect x="14.5" y="14.5" width="7" height="5.5" rx="1"/><path d="M9.5 6.75h3A2 2 0 0 1 14.5 8.75v5.75"/><path d="m12.25 12.25 2.25 2.25 2.25-2.25"/></svg></button>
     <button data-c="insertHorizontalRule" class="ic" title="Horizontale lijn" aria-label="Horizontale lijn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 12h16"/></svg></button>
     <span class="sep"></span>
@@ -385,6 +394,14 @@ td.addRule('table',{filter:'table',replacement:(c,n)=>{
   const pad=r=>{while(r.length<w)r.push('');return '| '+r.join(' | ')+' |'};
   const out=[pad(rows[0]),'| '+Array(w).fill('---').join(' | ')+' |',...rows.slice(1).map(pad)];
   return '\n\n'+out.join('\n')+'\n\n';}});
+td.addRule('image',{filter:'img',replacement:(c,n)=>{
+  const src=n.getAttribute('data-md-src')||n.getAttribute('src')||'';
+  if(!src)return '';
+  const alt=(n.getAttribute('alt')||'').replace(/\n+/g,' ');
+  const title=(n.getAttribute('title')||'').replace(/"/g,'\\"');
+  return '!['+alt+']('+src+(title?' "'+title+'"':'')+')';}});
+td.addRule('frontmatter',{filter:n=>n.nodeName==='DIV'&&n.classList&&n.classList.contains('fm'),
+  replacement:(c,n)=>'\n\n---\n'+(n.getAttribute('data-src')||'')+'\n---\n\n'});
 td.addRule('mermaid',{filter:n=>n.nodeName==='DIV'&&n.classList&&n.classList.contains('mmd'),
   replacement:(c,n)=>'\n\n```mermaid\n'+(n.getAttribute('data-src')||'').replace(/\s+$/,'')+'\n```\n\n'});
 td.keep([]);
@@ -395,7 +412,7 @@ function clean(html){
   t.content.querySelectorAll('*').forEach(e=>{[...e.attributes].forEach(a=>{
     const n=a.name.toLowerCase();
     if(n.startsWith('on')||(['href','src'].includes(n)&&/^\s*javascript:/i.test(a.value)))e.removeAttribute(a.name);
-    else if(!['href','src','alt','title','type','checked','colspan','rowspan','start','class'].includes(n))e.removeAttribute(a.name);
+    else if(!['href','src','alt','title','type','checked','colspan','rowspan','start','class','data-md-src'].includes(n))e.removeAttribute(a.name);
   });});
   return t.innerHTML;
 }
@@ -406,14 +423,58 @@ function mmdBlock(source){
   const o=document.createElement('div');o.className='mmd-out';o.textContent='\u200b';d.appendChild(o);
   return d;
 }
+// Front matter: een YAML-blok tussen --- regels aan het begin van het document
+const FM_RE=/^---[ \t]*\r?\n([\s\S]*?)\r?\n(?:---|\.\.\.)[ \t]*(?:\r?\n|$)/;
+function splitFM(md){
+  const s=String(md||'');
+  const m=FM_RE.exec(s);
+  return m?{raw:m[1],rest:s.slice(m[0].length)}:null;
+}
+function fmBlock(raw){
+  const d=document.createElement('div');
+  d.className='fm';d.setAttribute('contenteditable','false');d.setAttribute('data-src',raw||'');
+  d.title='Front matter · klik om te bewerken';
+  for(const line of String(raw||'').replace(/\r\n?/g,'\n').split('\n')){
+    const row=document.createElement('div');row.className='fm-line';
+    const m=/^(\s*)([A-Za-z0-9_.\-]+)(:)([ \t]*)(.*)$/.exec(line);
+    if(/^\s*(#|$)/.test(line)){
+      const c=document.createElement('span');c.className='fm-comment';c.textContent=line;row.appendChild(c);
+    }else if(m){
+      const k=document.createElement('span');k.className='fm-key';k.textContent=m[1]+m[2]+m[3];row.appendChild(k);
+      const rest=m[4]+m[5];
+      if(rest){const v=document.createElement('span');v.className='fm-val';v.textContent=rest;row.appendChild(v)}
+    }else{
+      const v=document.createElement('span');v.className='fm-val';v.textContent=line;row.appendChild(v);
+    }
+    d.appendChild(row);
+  }
+  return d;
+}
+// Lokale afbeeldingen (relatief t.o.v. het document) lopen via de native
+// mdedit-img-scheme, zodat de webview ze buiten de app-bundel kan laden.
+// Het oorspronkelijke pad blijft in data-md-src staan voor opslaan en export.
+const IMG_SCHEME='mdedit-img:';
+function resolveImg(img){
+  const s=(img.getAttribute('data-md-src')||img.getAttribute('src')||'').trim();
+  if(!s||!bridgeReady||/^(?:https?:|data:|blob:|mdedit-img:)/i.test(s))return;
+  img.setAttribute('data-md-src',s);
+  img.setAttribute('src',IMG_SCHEME+'//doc/?p='+encodeURIComponent(s));
+}
+function resolveImages(root){
+  if(!bridgeReady||!root||!root.querySelectorAll)return;
+  root.querySelectorAll('img[src]').forEach(resolveImg);
+}
 const toHTML=md=>{
   const t=document.createElement('template');
   if(docKind==='mmd'){t.content.appendChild(mmdBlock(md||''));return t.innerHTML}
-  t.innerHTML=clean(marked.parse(md||''));
+  const fm=splitFM(md);
+  t.innerHTML=clean(marked.parse(fm?fm.rest:String(md||'')));
+  if(fm)t.content.insertBefore(fmBlock(fm.raw),t.content.firstChild);
   if(hasMermaid)t.content.querySelectorAll('pre > code').forEach(code=>{
     if(!/\blanguage-mermaid\b/.test(code.className||''))return;
     code.parentElement.replaceWith(mmdBlock(code.textContent));
   });
+  resolveImages(t.content);
   return t.innerHTML;
 };
 const toMD=()=>docKind==='mmd'?src.value:td.turndown(ed.innerHTML).trim()+'\n';
@@ -541,6 +602,7 @@ function histRedoStep(){
   histRestore();updateHistButtons();
 }
 window.mdUndo=action=>{action==='redo'?histRedoStep():histUndoStep()};
+window.mdInsertFrontMatter=insertFrontMatter;
 window.mdPastePlain=function(text){
   if(typeof text!=='string'||!text)return;
   if(document.activeElement===src){
@@ -594,7 +656,7 @@ function openHref(href,mode){
 function exec(c,v){ed.focus();document.execCommand(c,false,v);fromEditor();sync()}
 function selHTML(){const s=getSelection();if(!s.rangeCount)return '';const d=document.createElement('div');d.appendChild(s.getRangeAt(0).cloneContents());return d.innerHTML}
 function esc(s){return s.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]))}
-function insertHTML(h){exec('insertHTML',h)}
+function insertHTML(h){exec('insertHTML',h);resolveImages(ed)}
 
 function action(c){
   ed.focus();
@@ -610,6 +672,7 @@ function action(c){
     case 'task':insertHTML('<ul><li><input type="checkbox">&nbsp;'+(esc(getSelection().toString())||'Taak')+'</li></ul>');break;
     case 'link':{const u=prompt('URL van de link:','https://');if(u){getSelection().isCollapsed?insertHTML('<a href="'+esc(u)+'">'+esc(u)+'</a>'):exec('createLink',u)}break}
     case 'image':openImageDialog();break;
+    case 'frontmatter':insertFrontMatter();break;
     case 'table':{const r=parseInt(prompt('Aantal rijen (excl. kop):','2'),10),k=parseInt(prompt('Aantal kolommen:','3'),10);
       if(r>0&&k>0){let h='<table><thead><tr>'+Array.from({length:k},(_,i)=>'<th>Kop '+(i+1)+'</th>').join('')+'</tr></thead><tbody>';
         for(let i=0;i<r;i++)h+='<tr>'+'<td>&nbsp;</td>'.repeat(k)+'</tr>';insertHTML(h+'</tbody></table><p><br></p>')}break}
@@ -631,7 +694,7 @@ function restoreSel(){
 function insertImage(src,alt){
   ed.focus();restoreSel();
   document.execCommand('insertHTML',false,'<img src="'+esc(src)+'" alt="'+esc(alt)+'">');
-  fromEditor();sync();
+  resolveImages(ed);fromEditor();sync();
 }
 const imgDlg=$('#imgDlg');
 function openImageDialog(){$('#imgUrl').value='';$('#imgAlt').value='';saveSel();imgDlg.classList.remove('hide');$('#imgUrl').focus()}
@@ -658,10 +721,11 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!imgDlg.classList.c
 // Meerregelige dialoog (o.a. Mermaid-bron). Met `check` wordt de inhoud tijdens
 // het typen gecontroleerd; het resultaat verschijnt als één regel onder het veld.
 const txtDlg=$('#txtDlg');
-function askArea(title,value,check){
+function askArea(title,value,check,showCheat){
   return new Promise(resolve=>{
     $('#txtTitle').textContent=title;
     const area=$('#txtArea'),state=$('#txtState'),gutter=$('#txtGutter'),cheat=$('#txtCheat'),cheatBtn=$('#txtCheatBtn'),typeEl=$('#txtType');
+    cheatBtn.style.display=showCheat===false?'none':'';
     area.value=value==null?'':value;
     state.textContent='';state.classList.remove('bad');
     cheat.classList.add('hide');cheat.innerHTML='';cheatBtn.setAttribute('aria-pressed','false');
@@ -719,6 +783,40 @@ async function editDiagram(blk){
   if(docKind==='mmd'){src.value=v;renderEditor(v);stats();persist();return}
   lock=true;blk.setAttribute('data-src',v);blk.removeAttribute('data-rendered');mo.takeRecords();lock=false;
   mmdRenderInto(blk);fromEditor();
+}
+// Klik op de front matter om de YAML-bron te bewerken
+async function editFrontMatter(blk){
+  const cur=blk.getAttribute('data-src')||'';
+  const v=await askArea('Front matter',cur,null,false);
+  if(v==null)return;
+  const raw=v.replace(/\r\n?/g,'\n').replace(/^\s*---[ \t]*\n/,'').replace(/\n(?:---|\.\.\.)[ \t]*\s*$/,'').replace(/\n+$/,'');
+  if(raw===cur)return;
+  lock=true;blk.replaceWith(fmBlock(raw));mo.takeRecords();lock=false;
+  fromEditor();
+}
+// Sjabloon met veelgebruikte front-matter-eigenschappen
+function fmTemplate(){
+  const d=new Date(),p=n=>String(n).padStart(2,'0');
+  return 'title:\nweight: 10\ndate: '+d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+'\nauthor:\ndescription:\naliases:\n  - /nieuw-pad/';
+}
+function insertFrontMatter(){
+  if(docKind==='mmd'){toast('Front matter is alleen voor Markdown-documenten');return}
+  if(mode==='source'){
+    const m=FM_RE.exec(src.value);
+    if(m){src.focus();src.setSelectionRange(0,m[0].length);toast('Het document heeft al front matter');return}
+    const t='---\n'+fmTemplate()+'\n---\n\n';
+    src.focus();src.setRangeText(t,0,0,'end');
+    src.dispatchEvent(new Event('input',{bubbles:true}));
+    return;
+  }
+  const existing=ed.querySelector('.fm');
+  if(existing){editFrontMatter(existing);return}
+  lock=true;
+  const blk=fmBlock(fmTemplate());
+  ed.insertBefore(blk,ed.firstChild);
+  if(!blk.nextSibling){const p=document.createElement('p');p.appendChild(document.createElement('br'));ed.appendChild(p)}
+  mo.takeRecords();lock=false;
+  fromEditor();sync();
 }
 
 // Diagram invoegen: kies een type, pas het sjabloon aan en zet het in het document.
@@ -907,6 +1005,8 @@ ed.addEventListener('paste',e=>{
   if(h)insertHTML(clean(h)); else if(t)insertHTML(toHTML(t));
 });
 ed.addEventListener('click',e=>{
+  const fm=e.target.closest('.fm');
+  if(fm){e.preventDefault();editFrontMatter(fm);return}
   const mmd=e.target.closest('.mmd');
   if(mmd){if(e.altKey||e.metaKey)editDiagram(mmd);else openZoom(mmd);return}
   if(e.target.matches('input[type=checkbox]')){if(e.target.checked)e.target.setAttribute('checked','');else e.target.removeAttribute('checked');fromEditor()}
@@ -923,6 +1023,7 @@ function label(){$('#fn').textContent=(handle?'🔗 ':'')+fname+(dirty?' •':''
   // SVG hoort bij één diagram (alleen een los .mmd-bestand); PDF is er voor beide soorten
   $('#bExpSvg').classList.toggle('hide',docKind!=='mmd');$('#bExpPdf').classList.remove('hide');
   $('#bInsertMmd').classList.toggle('hide',docKind==='mmd');
+  $('#bInsertFm').classList.toggle('hide',docKind==='mmd');
   $('#bExpPdf').title=docKind==='mmd'?'Het diagram als vector-PDF exporteren (kan in Word worden ingevoegd)':'Het document als PDF exporteren'}
 async function openPicker(){
   try{
@@ -982,7 +1083,9 @@ function docHTML(title,body){
     +'<style>body{max-width:820px;margin:2rem auto;padding:0 1rem;font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#1f2328}'
     +'pre{background:#f0eee8;padding:12px 14px;border-radius:8px;overflow-x:auto}code{background:#f0eee8;padding:.15em .35em;border-radius:4px;font:.9em ui-monospace,Menlo,Consolas,monospace}'
     +'pre code{background:none;padding:0}blockquote{margin:1em 0;padding:.2em 1em;border-left:4px solid #1d5fd0;color:#6b7280}'
-    +'table{border-collapse:collapse}th,td{border:1px solid #dcdad2;padding:6px 10px}th{background:#f0eee8}img{max-width:100%}a{color:#1d5fd0}</style></head><body>'+body+'</body></html>';
+    +'table{border-collapse:collapse}th,td{border:1px solid #dcdad2;padding:6px 10px}th{background:#f0eee8}img{max-width:100%}a{color:#1d5fd0}'
+    +'.fm{margin:0 0 1.2em;padding:10px 12px;border:1px solid #dcdad2;border-radius:8px;font:13px/1.55 ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap}.fm-line{min-height:1.55em}.fm-key{color:#1a7f37}.fm-val{color:#cf222e}.fm-comment{color:#6b7280}'
+    +'</style></head><body>'+body+'</body></html>';
 }
 
 // Markdown -> MediaWiki-markup
@@ -1002,7 +1105,7 @@ function wikiInline(node){
     if(t==='sup'){out+='<sup>'+wikiInline(n)+'</sup>';return}
     if(t==='code'){out+='<code>'+n.textContent+'</code>';return}
     if(t==='a'&&n.getAttribute('href')){const h=n.getAttribute('href'),x=wikiInline(n).trim();out+='['+h+(x&&x!==h?' '+x:'')+']';return}
-    if(t==='img'){const a=n.getAttribute('alt')||'';out+='[[File:'+wikiName(n.getAttribute('src'))+(a?'|alt='+a:'')+']]';return}
+    if(t==='img'){const a=n.getAttribute('alt')||'';out+='[[File:'+wikiName(n.getAttribute('data-md-src')||n.getAttribute('src'))+(a?'|alt='+a:'')+']]';return}
     out+=wikiInline(n);
   });
   return out;
@@ -1048,6 +1151,7 @@ function wikiBlocks(el){
       case 'table':parts.push(wikiTable(n));break;
       case 'hr':parts.push('----');break;
       case 'div':{
+        if(n.classList&&n.classList.contains('fm')){const s=(n.getAttribute('data-src')||'');parts.push('<pre>\n'+s+'\n</pre>');break}
         if(n.classList&&n.classList.contains('mmd')){const s=(n.getAttribute('data-src')||'').replace(/\s+$/,'');parts.push('<syntaxhighlight lang="mermaid">\n'+s+'\n</syntaxhighlight>');break}
         parts.push(...wikiBlocks(n));break}
       default:if(n.textContent.trim())parts.push(wikiInline(n).trim());
@@ -1107,6 +1211,7 @@ async function fetchImageDirect(src){
       const bytes=m[2]?b64Bytes(m[3]):new TextEncoder().encode(decodeURIComponent(m[3]));
       const ext=extFromBytes(bytes)||extFromMime(m[1]);return ext?{bytes:bytes,ext:ext}:null;
     }
+    if(bridgeReady&&!/^(?:https?:)?\/\//i.test(src))return null;
     const r=await fetch(src,{mode:'cors'});
     if(!r.ok)return null;
     const bytes=new Uint8Array(await r.arrayBuffer());
@@ -1146,7 +1251,7 @@ async function docxBytes(md){
   const imgs=[...tpl.content.querySelectorAll('img')].filter(i=>i.getAttribute('src'));
   const pending=[];
   for(const img of imgs){
-    const src=img.getAttribute('src');
+    const src=img.getAttribute('data-md-src')||img.getAttribute('src');
     const got=await fetchImageDirect(src);
     if(got)picMap.set(img,got); else pending.push([img,src]);
   }
@@ -1277,6 +1382,7 @@ async function docxBytes(md){
       if(n.nodeType!==1)return;
       const tag=n.tagName.toLowerCase();
       if(/^h[1-4]$/.test(tag)){out+=para('<w:pStyle w:val="Heading'+tag[1]+'"/>',runs(n,{}));return}
+      if(tag==='div'&&n.classList&&n.classList.contains('fm')){out+=code({textContent:n.getAttribute('data-src')||''});return}
       if(tag==='div'&&n.classList&&n.classList.contains('mmd')){out+=para('',draw(n,'Diagram'));return}
       switch(tag){
         case 'p':out+=para('',runs(n,{}));break;
@@ -1368,6 +1474,10 @@ async function htmlWithDiagrams(md){
     o.innerHTML=svg;
     d.removeAttribute('contenteditable');
     d.setAttribute('style','text-align:center');
+  }
+  for(const i of [...tpl.content.querySelectorAll('img[data-md-src]')]){
+    i.setAttribute('src',i.getAttribute('data-md-src'));
+    i.removeAttribute('data-md-src');
   }
   return docHTML(docName('')||'document',tpl.innerHTML);
 }

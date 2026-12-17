@@ -2,6 +2,73 @@ import SwiftUI
 import UniformTypeIdentifiers
 import WebKit
 
+private let imageMimes: [String: String] = [
+    "svg": "image/svg+xml", "png": "image/png", "jpg": "image/jpeg", "jpeg": "image/jpeg",
+    "gif": "image/gif", "webp": "image/webp", "bmp": "image/bmp", "ico": "image/x-icon",
+    "avif": "image/avif", "tif": "image/tiff", "tiff": "image/tiff", "heic": "image/heic"
+]
+
+private func imageMime(for url: URL) -> String? {
+    imageMimes[url.pathExtension.lowercased()]
+}
+
+// Zet een pad uit een Markdown-afbeeldingsverwijzing om naar een bestands-URL,
+// relatief aan de map van het document (of absoluut/file-URL).
+private func resolveDocPath(_ raw: String, base: URL?) -> URL? {
+    var p = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+    guard !p.isEmpty else { return nil }
+    if let cut = p.firstIndex(where: { $0 == "#" || $0 == "?" }) { p = String(p[..<cut]) }
+    if p.lowercased().hasPrefix("file:") || p.lowercased().hasPrefix("mdedit-img:") {
+        if let u = URL(string: p) { return u.standardizedFileURL }
+    }
+    let decoded = p.removingPercentEncoding ?? p
+    if decoded.hasPrefix("/") { return URL(fileURLWithPath: decoded).standardizedFileURL }
+    guard let base = base else { return nil }
+    return URL(fileURLWithPath: base.path + "/" + decoded).standardizedFileURL
+}
+
+// Serveert lokale afbeeldingen voor de editor via mdedit-img://doc/?p=<pad>.
+final class DocImageSchemeHandler: NSObject, WKURLSchemeHandler {
+    weak var coordinator: EditorView.Coordinator?
+    private let lock = NSLock()
+    private var stopped = Set<ObjectIdentifier>()
+
+    func webView(_ webView: WKWebView, start urlSchemeTask: WKURLSchemeTask) {
+        guard let url = urlSchemeTask.request.url,
+              let raw = URLComponents(url: url, resolvingAgainstBaseURL: false)?
+                .queryItems?.first(where: { $0.name == "p" })?.value,
+              let base = coordinator?.currentURL?.deletingLastPathComponent(),
+              let file = resolveDocPath(raw, base: base),
+              let mime = imageMime(for: file) else {
+            urlSchemeTask.didFailWithError(NSError(domain: "MDEdit", code: 404))
+            return
+        }
+        let key = ObjectIdentifier(urlSchemeTask as AnyObject)
+        DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+            let data = try? Data(contentsOf: file)
+            self?.lock.lock()
+            let wasStopped = self?.stopped.contains(key) ?? false
+            if !wasStopped { self?.stopped.remove(key) }
+            self?.lock.unlock()
+            guard !wasStopped else { return }
+            if let data = data {
+                let response = URLResponse(url: url, mimeType: mime, expectedContentLength: data.count, textEncodingName: nil)
+                urlSchemeTask.didReceive(response)
+                urlSchemeTask.didReceive(data)
+                urlSchemeTask.didFinish()
+            } else {
+                urlSchemeTask.didFailWithError(NSError(domain: "MDEdit", code: 404))
+            }
+        }
+    }
+
+    func webView(_ webView: WKWebView, stop urlSchemeTask: WKURLSchemeTask) {
+        lock.lock()
+        stopped.insert(ObjectIdentifier(urlSchemeTask as AnyObject))
+        lock.unlock()
+    }
+}
+
 // Maximaliseert het venster zodra het aan een scherm wordt gekoppeld.
 struct WindowAccessor: NSViewRepresentable {
     func makeNSView(context: Context) -> NSView { ZoomOnAppearView() }
@@ -33,6 +100,10 @@ struct EditorView: NSViewRepresentable {
         config.userContentController.add(context.coordinator, name: "images")
         config.userContentController.add(context.coordinator, name: "links")
         config.userContentController.add(context.coordinator, name: "recent")
+        let imageHandler = DocImageSchemeHandler()
+        imageHandler.coordinator = context.coordinator
+        context.coordinator.imageHandler = imageHandler
+        config.setURLSchemeHandler(imageHandler, forURLScheme: "mdedit-img")
         let web = WKWebView(frame: .zero, configuration: config)
         web.navigationDelegate = context.coordinator
         web.uiDelegate = context.coordinator
@@ -67,6 +138,7 @@ struct EditorView: NSViewRepresentable {
     final class Coordinator: NSObject, WKScriptMessageHandler, WKNavigationDelegate, WKUIDelegate {
         var parent: EditorView
         weak var web: WKWebView?
+        var imageHandler: DocImageSchemeHandler?
         var loaded = false
         var lastFromJS: String?
         var lastPushed: String?
@@ -76,6 +148,7 @@ struct EditorView: NSViewRepresentable {
         var findObserver: NSObjectProtocol?
         var undoObserver: NSObjectProtocol?
         var pasteObserver: NSObjectProtocol?
+        var insertObserver: NSObjectProtocol?
         var zoomObserver: NSObjectProtocol?
         var saveObserver: NSObjectProtocol?
         var saveAsObserver: NSObjectProtocol?
@@ -124,6 +197,13 @@ struct EditorView: NSViewRepresentable {
                                         arguments: ["t": text], in: nil, in: .page,
                                         completionHandler: nil)
             }
+            insertObserver = NotificationCenter.default.addObserver(
+                forName: .mdInsertFrontMatter, object: nil, queue: .main
+            ) { [weak self] _ in
+                guard let self = self, let web = self.web,
+                      web.window?.isKeyWindow == true else { return }
+                web.evaluateJavaScript("window.mdInsertFrontMatter && window.mdInsertFrontMatter()", completionHandler: nil)
+            }
             zoomObserver = NotificationCenter.default.addObserver(
                 forName: .mdZoom, object: nil, queue: .main
             ) { [weak self] note in
@@ -153,6 +233,7 @@ struct EditorView: NSViewRepresentable {
             if let observer = findObserver { NotificationCenter.default.removeObserver(observer) }
             if let observer = undoObserver { NotificationCenter.default.removeObserver(observer) }
             if let observer = pasteObserver { NotificationCenter.default.removeObserver(observer) }
+            if let observer = insertObserver { NotificationCenter.default.removeObserver(observer) }
             if let observer = zoomObserver { NotificationCenter.default.removeObserver(observer) }
             if let observer = saveObserver { NotificationCenter.default.removeObserver(observer) }
             if let observer = saveAsObserver { NotificationCenter.default.removeObserver(observer) }
@@ -165,7 +246,7 @@ struct EditorView: NSViewRepresentable {
             return controller.document as? NSDocument
         }
 
-        private var currentURL: URL? {
+        fileprivate var currentURL: URL? {
             document?.fileURL ?? parent.fileURL
         }
 
@@ -447,19 +528,33 @@ struct EditorView: NSViewRepresentable {
             let lock = NSLock()
             var results = [[String: Any]](repeating: ["ok": false], count: urls.count)
             let group = DispatchGroup()
+            let base = currentURL?.deletingLastPathComponent()
             for (index, value) in urls.enumerated() {
-                guard let url = URL(string: value),
-                      let scheme = url.scheme?.lowercased(),
-                      scheme == "http" || scheme == "https" else { continue }
+                let trimmed = value.trimmingCharacters(in: .whitespacesAndNewlines)
+                if let url = URL(string: trimmed),
+                   let scheme = url.scheme?.lowercased(),
+                   scheme == "http" || scheme == "https" {
+                    group.enter()
+                    session.dataTask(with: url) { data, response, error in
+                        defer { group.leave() }
+                        guard let data = data, error == nil else { return }
+                        let mime = response?.mimeType ?? "application/octet-stream"
+                        lock.lock()
+                        results[index] = ["ok": true, "mime": mime, "data": data.base64EncodedString()]
+                        lock.unlock()
+                    }.resume()
+                    continue
+                }
+                guard let file = resolveDocPath(trimmed, base: base),
+                      let mime = imageMime(for: file) else { continue }
                 group.enter()
-                session.dataTask(with: url) { data, response, error in
+                DispatchQueue.global(qos: .userInitiated).async {
                     defer { group.leave() }
-                    guard let data = data, error == nil else { return }
-                    let mime = response?.mimeType ?? "application/octet-stream"
+                    guard let data = try? Data(contentsOf: file) else { return }
                     lock.lock()
                     results[index] = ["ok": true, "mime": mime, "data": data.base64EncodedString()]
                     lock.unlock()
-                }.resume()
+                }
             }
             group.notify(queue: .main) { [weak self] in
                 _ = session
