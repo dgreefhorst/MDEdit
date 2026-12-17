@@ -98,6 +98,7 @@ struct EditorView: NSViewRepresentable {
         config.userContentController.add(context.coordinator, name: "md")
         config.userContentController.add(context.coordinator, name: "export")
         config.userContentController.add(context.coordinator, name: "images")
+        config.userContentController.add(context.coordinator, name: "imagepick")
         config.userContentController.add(context.coordinator, name: "links")
         config.userContentController.add(context.coordinator, name: "recent")
         let imageHandler = DocImageSchemeHandler()
@@ -131,6 +132,7 @@ struct EditorView: NSViewRepresentable {
         web.configuration.userContentController.removeScriptMessageHandler(forName: "md")
         web.configuration.userContentController.removeScriptMessageHandler(forName: "export")
         web.configuration.userContentController.removeScriptMessageHandler(forName: "images")
+        web.configuration.userContentController.removeScriptMessageHandler(forName: "imagepick")
         web.configuration.userContentController.removeScriptMessageHandler(forName: "links")
         web.configuration.userContentController.removeScriptMessageHandler(forName: "recent")
     }
@@ -262,9 +264,9 @@ struct EditorView: NSViewRepresentable {
             lastName = name
             let allowStart = isLaunchDocument && !initialPushDone
             initialPushDone = true
-            web?.callAsyncJavaScript("nativeSetDoc(k,n,t,s,r)",
+            web?.callAsyncJavaScript("nativeSetDoc(k,n,t,s,r,v)",
                                      arguments: ["k": kind, "n": name, "t": text, "s": allowStart,
-                                                 "r": allowStart ? recentItems() : []],
+                                                 "r": allowStart ? recentItems() : [], "v": 1],
                                      in: nil, in: .page, completionHandler: nil)
         }
 
@@ -304,6 +306,12 @@ struct EditorView: NSViewRepresentable {
                       let id = payload["id"] as? String,
                       let urls = payload["urls"] as? [String] else { return }
                 fetchImages(id: id, urls: urls)
+                return
+            }
+            if message.name == "imagepick" {
+                guard let payload = message.body as? [String: Any],
+                      let id = payload["id"] as? String else { return }
+                pickImage(id: id)
                 return
             }
             if message.name == "links" {
@@ -520,6 +528,39 @@ struct EditorView: NSViewRepresentable {
         // Editor laten weten dat de PDF-export klaar is (herstelt de normale weergave)
         private func finishPDF() {
             web?.callAsyncJavaScript("window.__pdfDone && __pdfDone()", arguments: [:], in: nil, in: .page, completionHandler: nil)
+        }
+
+        // Afbeelding kiezen via het systeem-openpaneel; binnen de documentmap
+        // leveren we een relatief pad, anders een absoluut pad.
+        private func pickImage(id: String) {
+            let panel = NSOpenPanel()
+            panel.allowsMultipleSelection = false
+            panel.canChooseDirectories = false
+            panel.allowedContentTypes = [.image]
+            let handle: (NSApplication.ModalResponse) -> Void = { [weak self] response in
+                guard let self else { return }
+                var result: Any = NSNull()
+                if response == .OK, let url = panel.url {
+                    result = self.imageReference(for: url) ?? url.path
+                }
+                self.web?.callAsyncJavaScript("window.__imagePickResult(id, p)",
+                                              arguments: ["id": id, "p": result], in: nil, in: .page,
+                                              completionHandler: nil)
+            }
+            if let window = web?.window {
+                panel.beginSheetModal(for: window, completionHandler: handle)
+            } else {
+                handle(panel.runModal())
+            }
+        }
+
+        private func imageReference(for file: URL) -> String? {
+            let target = file.standardizedFileURL
+            guard let base = currentURL?.deletingLastPathComponent().standardizedFileURL else { return nil }
+            let basePath = base.path.hasSuffix("/") ? base.path : base.path + "/"
+            guard target.path.hasPrefix(basePath) else { return nil }
+            let rel = String(target.path.dropFirst(basePath.count))
+            return rel.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? rel
         }
 
         // Afbeeldingen downloaden voor de docx-export (omzeilt CORS)
@@ -805,8 +846,11 @@ struct EditorView: NSViewRepresentable {
             alert.messageText = prompt
             alert.addButton(withTitle: "OK")
             alert.addButton(withTitle: "Annuleren")
-            let field = NSTextField(frame: NSRect(x: 0, y: 0, width: 320, height: 24))
+            let field = NSTextField(frame: NSRect(x: 0, y: 0, width: 640, height: 24))
             field.stringValue = defaultText ?? ""
+            field.usesSingleLineMode = true
+            field.cell?.isScrollable = true
+            field.cell?.wraps = false
             alert.accessoryView = field
             alert.window.initialFirstResponder = field
             completionHandler(alert.runModal() == .alertFirstButtonReturn ? field.stringValue : nil)

@@ -79,6 +79,9 @@ footer{display:flex;gap:16px;padding:4px 12px;font-size:12px;color:var(--muted);
 #imgDlg input[type=text]{width:100%;padding:8px 10px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);font:inherit}
 #imgDlg .row{display:flex;gap:8px;align-items:center}
 #imgDlg .row button{min-width:0}
+#imgDlg .prev{display:flex;align-items:center;justify-content:center;max-height:150px;overflow:hidden;border:1px solid var(--line);border-radius:6px;background:var(--bg);padding:6px}
+#imgDlg .prev.hide{display:none}
+#imgDlg .prev img{max-width:100%;max-height:136px;object-fit:contain}
 .app header{display:none!important}
 .app #fn,.app #saved{display:none!important}
 #editor .mmd{margin:1.1em 0;padding:10px;border:1px solid var(--line);border-radius:8px;background:#fff;overflow:auto;text-align:center}
@@ -254,9 +257,10 @@ html.wide-half #editor{max-width:calc((820px + 100%) / 2)}
 <div id="toast"></div>
 <div id="imgDlg" class="hide">
   <div class="dlg">
-    <h2>Afbeelding invoegen</h2>
+    <h2 id="imgTitle">Afbeelding invoegen</h2>
     <input id="imgUrl" type="text" placeholder="https://… (of pad)">
     <input id="imgAlt" type="text" placeholder="Alternatieve tekst (optioneel)">
+    <div id="imgPrevWrap" class="prev hide"><img id="imgPrev" alt=""></div>
     <div class="row">
       <button id="imgPick">Bestand kiezen…</button>
       <span class="spacer"></span>
@@ -457,6 +461,10 @@ const IMG_SCHEME='mdedit-img:';
 function resolveImg(img){
   const s=(img.getAttribute('data-md-src')||img.getAttribute('src')||'').trim();
   if(!s||!bridgeReady||/^(?:https?:|data:|blob:|mdedit-img:)/i.test(s))return;
+  if(nativeCap<1){
+    if(!imgHintShown){imgHintShown=true;toast('Herstart MDEdit om lokale afbeeldingen te kunnen tonen')}
+    return;
+  }
   img.setAttribute('data-md-src',s);
   img.setAttribute('src',IMG_SCHEME+'//doc/?p='+encodeURIComponent(s));
 }
@@ -479,7 +487,7 @@ const toHTML=md=>{
 };
 const toMD=()=>docKind==='mmd'?src.value:td.turndown(ed.innerHTML).trim()+'\n';
 
-let mode='wysiwyg', lock=false, timer=null, fromNative=false, bridgeReady=false;
+let mode='wysiwyg', lock=false, timer=null, fromNative=false, bridgeReady=false, nativeCap=0, imgHintShown=false;
 function stats(){const t=src.value.replace(/[#>*_`~\-\[\]()|!]/g,' ').trim();$('#stat').textContent=(t?t.split(/\s+/).length:0)+' woorden · '+src.value.length+' tekens'}
 function persist(){if(bridgeReady&&!fromNative&&window.webkit&&webkit.messageHandlers&&webkit.messageHandlers.md)webkit.messageHandlers.md.postMessage(src.value);dirty=true;label();clearTimeout(timer);timer=setTimeout(()=>{try{localStorage.setItem('md-editor-doc',src.value)}catch(e){}
   if(handle&&dirty&&$('#auto').checked)writeHandle().catch(()=>{$('#saved').textContent='Auto-opslaan mislukt'});},500)}
@@ -670,7 +678,20 @@ function action(c){
     case 'quote':exec('formatBlock',currentBlock()==='blockquote'?'p':'blockquote');break;
     case 'codeblock':exec('formatBlock',currentBlock()==='pre'?'p':'pre');break;
     case 'task':insertHTML('<ul><li><input type="checkbox">&nbsp;'+(esc(getSelection().toString())||'Taak')+'</li></ul>');break;
-    case 'link':{const u=prompt('URL van de link:','https://');if(u){getSelection().isCollapsed?insertHTML('<a href="'+esc(u)+'">'+esc(u)+'</a>'):exec('createLink',u)}break}
+    case 'link':{
+      const s=getSelection(),n=s.anchorNode;
+      const el=n&&(n.nodeType===1?n:n.parentElement);
+      const a=el&&ed.contains(el)&&el.closest('a[href]');
+      if(a){
+        const u=prompt('URL van de link:',a.getAttribute('href')||'');
+        if(u===null)break;
+        if(u.trim())a.setAttribute('href',u.trim());
+        else a.replaceWith(...[...a.childNodes]);
+        fromEditor();sync();break;
+      }
+      const u=prompt('URL van de link:','https://');
+      if(u){s.isCollapsed?insertHTML('<a href="'+esc(u)+'">'+esc(u)+'</a>'):exec('createLink',u)}
+      break}
     case 'image':openImageDialog();break;
     case 'frontmatter':insertFrontMatter();break;
     case 'table':{const r=parseInt(prompt('Aantal rijen (excl. kop):','2'),10),k=parseInt(prompt('Aantal kolommen:','3'),10);
@@ -697,22 +718,78 @@ function insertImage(src,alt){
   resolveImages(ed);fromEditor();sync();
 }
 const imgDlg=$('#imgDlg');
-function openImageDialog(){$('#imgUrl').value='';$('#imgAlt').value='';saveSel();imgDlg.classList.remove('hide');$('#imgUrl').focus()}
-function closeImageDialog(){imgDlg.classList.add('hide')}
+let editingImg=null;
+function imgPreviewURL(u){
+  if(bridgeReady&&nativeCap>=1&&!/^(?:https?:|data:|blob:|mdedit-img:)/i.test(u))return IMG_SCHEME+'//doc/?p='+encodeURIComponent(u);
+  return u;
+}
+function updateImgPreview(){
+  const u=$('#imgUrl').value.trim(),w=$('#imgPrevWrap'),p=$('#imgPrev');
+  if(!u){w.classList.add('hide');p.removeAttribute('src');return}
+  w.classList.remove('hide');
+  p.onerror=()=>{w.classList.add('hide')};
+  p.onload=()=>w.classList.remove('hide');
+  p.src=imgPreviewURL(u);
+}
+let pickReqN=0;const pickWait={};
+function nativePickImage(){
+  return new Promise(res=>{
+    const h=bridgeReady&&window.webkit&&webkit.messageHandlers&&webkit.messageHandlers.imagepick;
+    if(!h)return res(null);
+    const id='pick'+(++pickReqN);pickWait[id]=res;h.postMessage({id});
+  });
+}
+window.__imagePickResult=function(id,p){const f=pickWait[id];if(f){delete pickWait[id];f(typeof p==='string'&&p?p:null)}};
+function openImageDialog(img){
+  editingImg=img||null;
+  $('#imgTitle').textContent=img?'Afbeelding bewerken':'Afbeelding invoegen';
+  $('#imgOk').textContent=img?'Bijwerken':'Invoegen';
+  $('#imgUrl').value=img?(img.getAttribute('data-md-src')||img.getAttribute('src')||''):'';
+  $('#imgAlt').value=img?(img.getAttribute('alt')||''):'';
+  updateImgPreview();
+  saveSel();imgDlg.classList.remove('hide');$('#imgUrl').focus();$('#imgUrl').select();
+}
+function closeImageDialog(){imgDlg.classList.add('hide');editingImg=null}
 $('#imgCancel').onclick=closeImageDialog;
 imgDlg.addEventListener('mousedown',e=>{if(e.target===imgDlg)closeImageDialog()});
 $('#imgUrl').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('#imgOk').click()}});
+$('#imgUrl').addEventListener('input',updateImgPreview);
 $('#imgOk').onclick=()=>{
   const u=$('#imgUrl').value.trim();
   if(!u){toast('Voer een URL in of kies een bestand');return}
-  const a=$('#imgAlt').value.trim();closeImageDialog();insertImage(u,a);
+  const a=$('#imgAlt').value.trim(),img=editingImg;
+  closeImageDialog();
+  if(img){
+    img.removeAttribute('data-md-src');
+    img.setAttribute('src',u);
+    img.setAttribute('alt',a);
+    resolveImg(img);
+    fromEditor();sync();
+  }else insertImage(u,a);
 };
-$('#imgPick').onclick=()=>$('#imgFile').click();
+$('#imgPick').onclick=async()=>{
+  const h=bridgeReady&&window.webkit&&webkit.messageHandlers&&webkit.messageHandlers.imagepick;
+  if(!h){$('#imgFile').click();return}
+  const p=await nativePickImage();
+  if(!p)return;
+  $('#imgUrl').value=p;
+  if(!$('#imgAlt').value.trim()){
+    const base=p.split(/[\\/]/).pop().split(/[?#]/)[0].replace(/\.[^.]+$/,'');
+    $('#imgAlt').value=base.replace(/%20/g,' ').replace(/[-_]+/g,' ').trim();
+  }
+  updateImgPreview();
+  $('#imgUrl').focus();
+};
 $('#imgFile').addEventListener('change',e=>{
   const f=e.target.files[0];e.target.value='';if(!f)return;
   if(f.type&&!/^image\//.test(f.type)){toast('Kies een afbeeldingsbestand');return}
-  const alt=$('#imgAlt').value.trim(),r=new FileReader();
-  r.onload=()=>{closeImageDialog();insertImage(String(r.result),alt)};
+  const alt=$('#imgAlt').value.trim(),img=editingImg,r=new FileReader();
+  r.onload=()=>{
+    const u=String(r.result);
+    closeImageDialog();
+    if(img){img.removeAttribute('data-md-src');img.setAttribute('src',u);img.setAttribute('alt',alt);fromEditor();sync();}
+    else insertImage(u,alt);
+  };
   r.onerror=()=>toast('Bestand lezen mislukt');
   r.readAsDataURL(f);
 });
@@ -1009,6 +1086,8 @@ ed.addEventListener('click',e=>{
   if(fm){e.preventDefault();editFrontMatter(fm);return}
   const mmd=e.target.closest('.mmd');
   if(mmd){if(e.altKey||e.metaKey)editDiagram(mmd);else openZoom(mmd);return}
+  const im=e.target.closest('img[src]');
+  if(im){e.preventDefault();openImageDialog(im);return}
   if(e.target.matches('input[type=checkbox]')){if(e.target.checked)e.target.setAttribute('checked','');else e.target.removeAttribute('checked');fromEditor()}
   const a=e.target.closest('a[href]');
   if(a&&!e.shiftKey&&!e.altKey){e.preventDefault();openHref(a.getAttribute('href'),(e.metaKey||e.ctrlKey)?'new':'same')}
@@ -1995,14 +2074,16 @@ let widthInit=0;try{widthInit=parseInt(localStorage.getItem('md-editor-wide'),10
 applyWidth(widthInit);
 document.documentElement.classList.add('app');
 // Swift -> editor: naam, tekst én soort (.md/.mmd) in één keer, zodat een diagram nooit op de verkeerde tekst rendert
-window.nativeSetDoc=function(ext,name,md,allowStart,recent){
+window.nativeSetDoc=function(ext,name,md,allowStart,recent,cap){
   bridgeReady=true;
+  nativeCap=+cap||0;
   const untitled=!name;
   if(name)fname=name;
   const k=String(ext||'').toLowerCase()==='mmd'?'mmd':'md';
   const kindChanged=k!==docKind;
   docKind=k;
   if(kindChanged||md!==src.value){fromNative=true;setMD(md);fromNative=false;}
+  else{lock=true;resolveImages(ed);mo.takeRecords();lock=false;}
   if(kindChanged)setMode(k==='mmd'?'wysiwyg':mode);
   dirty=false;label();
   if(allowStart&&untitled&&!src.value.trim()&&!startDismissed)showStart(recent);else hideStart();
