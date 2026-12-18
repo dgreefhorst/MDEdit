@@ -190,6 +190,8 @@ struct MarkdownEditorApp: App {
             CommandMenu("Zoeken") {
                 Button("Zoeken…") { NotificationCenter.default.post(name: .mdFind, object: "open") }
                     .keyboardShortcut("f", modifiers: [.command])
+                Button("Vervangen…") { NotificationCenter.default.post(name: .mdFind, object: "replace") }
+                    .keyboardShortcut("f", modifiers: [.command, .shift])
                 Button("Volgende treffer") { NotificationCenter.default.post(name: .mdFind, object: "next") }
                     .keyboardShortcut("g", modifiers: [.command])
                 Button("Vorige treffer") { NotificationCenter.default.post(name: .mdFind, object: "prev") }

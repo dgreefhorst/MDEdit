@@ -35,8 +35,19 @@ De editor houdt een eigen geschiedenis bij van de Markdown-bron. Cmd+Z maakt ong
 
 De standaard undo van de webweergave wordt hiervoor niet gebruikt: die is onbetrouwbaar omdat de editor de inhoud bij elke wijziging opnieuw opbouwt.
 
-## Zoeken
+## Zoeken en vervangen
 Cmd+F opent de zoekbalk onder de werkbalk. Alle treffers worden in de editor gemarkeerd en de huidige treffer springt in beeld; met Enter, Cmd+G en Shift+Cmd+G ga je naar de volgende of vorige treffer, Esc sluit de balk. In de Markdown-weergave wordt de treffer in de tekst geselecteerd en naar de juiste regel gescrold. Zoeken is niet hoofdlettergevoelig.
+
+Met de knop **Vervangen** (of Shift+Cmd+F) klap je een vervangveld open voor de huidige treffer (Enter) of alle treffers tegelijk (Shift+Cmd+Enter). Dit werkt in de editor, de gesplitste weergave en de Markdown-bron.
+
+## Documentoverzicht
+De knop **Documentoverzicht** in de werkbalk toont een zijbalk met alle koppen van het document. Klikken op een kop springt naar de bijbehorende plek in de huidige weergave (editor, gesplitst of Markdown-bron). De stand van de knop wordt onthouden. Koppen in codeblokken en front matter tellen niet mee.
+
+## Tabellen
+Zodra de cursor in een tabelcel staat, verschijnt een tabelbalk met **Rij +**, **Rij −**, **Kolom +**, **Kolom −** en een keuze voor de kolomuitlijning (links, midden, rechts). De koprij kan niet worden verwijderd en een tabel houdt altijd minstens één rij en één kolom. De uitlijning wordt als GFM-notatie (`:---`, `:---:`, `---:`) in de Markdown-bron opgeslagen en bij het openen weer toegepast.
+
+## Markdown-bron
+In de Markdown-weergave en de gesplitste weergave tonen regelnummers de regels van de bron. Ze blijven uitgelijnd bij zachte regelafbreking, scrollen en tekstzoom.
 
 ## Exporteren
 Via de werkbalk exporteer je het document naar een zelfstandige HTML-pagina of naar een echt MS Word-bestand (`.docx`, OOXML met opmaak, koppen, lijsten, tabellen, links en ingebedde afbeeldingen). De export opent het standaard macOS-opslaanpaneel. Afbeeldingen (data-URL's en URL's) worden als media in het docx-bestand opgenomen; in de app worden remote afbeeldingen via de native kant opgehaald.
