@@ -47,7 +47,13 @@ De knop **Documentoverzicht** in de werkbalk toont een zijbalk met alle koppen v
 Zodra de cursor in een tabelcel staat, verschijnt een tabelbalk met **Rij +**, **Rij −**, **Kolom +**, **Kolom −** en een keuze voor de kolomuitlijning (links, midden, rechts). De koprij kan niet worden verwijderd en een tabel houdt altijd minstens één rij en één kolom. De uitlijning wordt als GFM-notatie (`:---`, `:---:`, `---:`) in de Markdown-bron opgeslagen en bij het openen weer toegepast.
 
 ## Markdown-bron
-In de Markdown-weergave en de gesplitste weergave tonen regelnummers de regels van de bron. Ze blijven uitgelijnd bij zachte regelafbreking, scrollen en tekstzoom.
+In de Markdown-weergave en de gesplitste weergave tonen regelnummers de regels van de bron en is de Markdown gesyntax-highlight: koppen, opmaak, code, links, citaten, lijsten, front matter en voetnoten krijgen een eigen kleur. De regelnummers en highlighting blijven uitgelijnd bij zachte regelafbreking, scrollen en tekstzoom.
+
+## Voetnoten
+Voetnoten met `[^1]` en definities als `[^1]: tekst` worden als superscriptverwijzing en genummerde notenlijst onderaan het document getoond. Klik op een verwijzing om naar de bijbehorende noot te springen. Klik op de notenlijst om de definities aan te passen; meerdere regels per noot (ingesprongen) worden ondersteund. Bij opslaan gaan verwijzingen en definities weer als Markdown terug.
+
+## Overige opmaak
+Koppen tot en met niveau 6 zijn beschikbaar in de werkbalk en via de `#`-sneltoets tijdens typen. Inline HTML-opmaak zoals `<mark>`, `<sub>`, `<sup>` en `<kbd>` wordt getoond en blijft bij opslaan behouden.
 
 ## Exporteren
 Via de werkbalk exporteer je het document naar een zelfstandige HTML-pagina of naar een echt MS Word-bestand (`.docx`, OOXML met opmaak, koppen, lijsten, tabellen, links en ingebedde afbeeldingen). De export opent het standaard macOS-opslaanpaneel. Afbeeldingen (data-URL's en URL's) worden als media in het docx-bestand opgenomen; in de app worden remote afbeeldingen via de native kant opgehaald.

@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>MDEdit</title>
 <style>
-:root{--bg:#f6f5f1;--surface:#fff;--ink:#1f2328;--muted:#6b7280;--line:#dcdad2;--accent:#1d5fd0;--accent-soft:#e6eefb;--code:#f0eee8;--warn-ink:#8a5a00;--warn-bg:#fff4dd;--warn-line:#ecd8a6;--fm-key:#1a7f37;--fm-val:#cf222e;--text-zoom:1;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#17181a;--surface:#1f2123;--ink:#e6e6e3;--muted:#9a9a96;--line:#34363a;--accent:#6ea2ff;--accent-soft:#25324a;--code:#2a2c30;--warn-ink:#e7c185;--warn-bg:#3a3122;--warn-line:#57472a;--fm-key:#7ee787;--fm-val:#ff7b72;color-scheme:dark}}
-:root[data-theme="dark"]{--bg:#17181a;--surface:#1f2123;--ink:#e6e6e3;--muted:#9a9a96;--line:#34363a;--accent:#6ea2ff;--accent-soft:#25324a;--code:#2a2c30;--warn-ink:#e7c185;--warn-bg:#3a3122;--warn-line:#57472a;--fm-key:#7ee787;--fm-val:#ff7b72;color-scheme:dark}
+:root{--bg:#f6f5f1;--surface:#fff;--ink:#1f2328;--muted:#6b7280;--line:#dcdad2;--accent:#1d5fd0;--accent-soft:#e6eefb;--code:#f0eee8;--warn-ink:#8a5a00;--warn-bg:#fff4dd;--warn-line:#ecd8a6;--fm-key:#1a7f37;--fm-val:#cf222e;--hl-head:#1d5fd0;--hl-syntax:#9a6700;--hl-em:#8250df;--hl-strong:#cf222e;--hl-code:#0a5b83;--hl-link:#1a7f37;--hl-quote:#6b7280;--text-zoom:1;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#17181a;--surface:#1f2123;--ink:#e6e6e3;--muted:#9a9a96;--line:#34363a;--accent:#6ea2ff;--accent-soft:#25324a;--code:#2a2c30;--warn-ink:#e7c185;--warn-bg:#3a3122;--warn-line:#57472a;--fm-key:#7ee787;--fm-val:#ff7b72;--hl-head:#6ea2ff;--hl-syntax:#d29922;--hl-em:#d2a8ff;--hl-strong:#ff7b72;--hl-code:#79c0ff;--hl-link:#7ee787;--hl-quote:#9a9a96;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#17181a;--surface:#1f2123;--ink:#e6e6e3;--muted:#9a9a96;--line:#34363a;--accent:#6ea2ff;--accent-soft:#25324a;--code:#2a2c30;--warn-ink:#e7c185;--warn-bg:#3a3122;--warn-line:#57472a;--fm-key:#7ee787;--fm-val:#ff7b72;--hl-head:#6ea2ff;--hl-syntax:#d29922;--hl-em:#d2a8ff;--hl-strong:#ff7b72;--hl-code:#79c0ff;--hl-link:#7ee787;--hl-quote:#9a9a96;color-scheme:dark}
 html{scroll-padding-top:env(safe-area-inset-top,0px);height:100%}
 *{box-sizing:border-box}
 body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;display:flex;flex-direction:column}
@@ -34,7 +34,25 @@ main{flex:1;min-height:0;display:flex;position:relative}
 #srcGutter{flex:none;min-width:3.4em;overflow:hidden;border-right:1px solid var(--line);background:var(--surface);color:var(--muted);font:calc(13.5px * var(--text-zoom))/1.6 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;user-select:none}
 #srcLines{position:relative;width:100%}
 #srcLines .ln{position:absolute;right:8px;line-height:1.6;white-space:nowrap}
-#src{flex:1;min-width:0;width:auto;height:100%;border:0;resize:none;padding:24px;background:var(--surface);color:var(--ink);font:13.5px/1.6 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;outline:none}
+#srcEditor{position:relative;flex:1;min-width:0;height:100%;overflow:hidden;background:var(--surface)}
+#srcHighlight{position:absolute;inset:0;margin:0;border:0;padding:24px;overflow:hidden;pointer-events:none;user-select:none;background:transparent;color:var(--ink);font:13.5px/1.6 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;white-space:pre-wrap;overflow-wrap:break-word;word-break:normal;tab-size:4;z-index:0}
+#srcHighlight .hl-line{min-height:1.6em;white-space:pre-wrap}
+#srcHighlight .hl-head{color:var(--hl-head)}
+#srcHighlight .hl-syntax{color:var(--hl-syntax)}
+#srcHighlight .hl-em{color:var(--hl-em)}
+#srcHighlight .hl-strong{color:var(--hl-strong)}
+#srcHighlight .hl-code{color:var(--hl-code)}
+#srcHighlight .hl-link,#srcHighlight .hl-url{color:var(--hl-link)}
+#srcHighlight .hl-quote{color:var(--hl-quote)}
+#srcHighlight .hl-comment{color:var(--muted)}
+#srcHighlight .hl-fm-key{color:var(--fm-key)}
+#srcHighlight .hl-fm-val{color:var(--fm-val)}
+#srcHighlight .hl-fm-delim{color:var(--muted)}
+#src{position:relative;z-index:1;width:100%;height:100%;border:0;resize:none;padding:24px;background:transparent;color:transparent;-webkit-text-fill-color:transparent;caret-color:var(--ink);font:13.5px/1.6 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;white-space:pre-wrap;overflow-wrap:break-word;word-break:normal;outline:none}
+#src::selection{background:rgba(29,95,208,.26);color:transparent;-webkit-text-fill-color:transparent}
+#src::placeholder{color:var(--muted);-webkit-text-fill-color:var(--muted)}
+:root[data-theme="dark"] #src::selection{background:rgba(110,162,255,.3)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) #src::selection{background:rgba(110,162,255,.3)}}
 .hide{display:none}
 #start{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(0,0,0,.35)}
 #start.hide{display:none}
@@ -49,9 +67,19 @@ main{flex:1;min-height:0;display:flex;position:relative}
 #recentList .r-dir{font-size:12px;color:var(--muted);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #recentEmpty{padding:10px 12px;border:1px solid var(--line);border-radius:8px;color:var(--muted);font-size:13px}
 #start .start-actions{display:flex;gap:8px;align-items:center;margin-top:2px}
-#editor h1,#editor h2,#editor h3,#editor h4{line-height:1.25;margin:1.4em 0 .5em}
+#editor h1,#editor h2,#editor h3,#editor h4,#editor h5,#editor h6{line-height:1.25;margin:1.4em 0 .5em}
 #editor h1{font-size:2em;border-bottom:1px solid var(--line);padding-bottom:.25em}
 #editor h2{font-size:1.5em}#editor h3{font-size:1.2em}
+#editor h4{font-size:1em}#editor h5{font-size:.9em}#editor h6{font-size:.85em;color:var(--muted)}
+#editor .fn-ref{color:var(--accent);cursor:pointer}
+#editor .footnotes{margin:2em 0 0;padding-top:.8em;border-top:1px solid var(--line);font-size:.9em;color:var(--muted)}
+#editor .footnotes ol{margin:0;padding-left:1.5em}
+#editor .footnotes li{margin:.25em 0}
+#editor .footnotes p{margin:.2em 0}
+#editor .footnotes[contenteditable=false]{cursor:pointer}
+#editor mark{background:#ffe08a;color:#1f2328;padding:0 .1em;border-radius:2px}
+:root[data-theme="dark"] #editor mark{background:#5c4a1f;color:#f0e6d2}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) #editor mark{background:#5c4a1f;color:#f0e6d2}}
 #editor p{margin:.7em 0}
 #editor a{color:var(--accent)}
 #editor blockquote{margin:1em 0;padding:.2em 1em;border-left:4px solid var(--accent);color:var(--muted)}
@@ -183,7 +211,7 @@ html.docpdf #editor hr{border-color:#dcdad2}
 html.docpdf #editor .fm-key{color:#1a7f37}
 html.docpdf #editor .fm-val{color:#cf222e}
 html.docpdf #editor .mmd{margin:0;padding:0;border:0;background:none;overflow:visible}
-html.docpdf #editor h1,html.docpdf #editor h2,html.docpdf #editor h3,html.docpdf #editor h4{break-after:avoid;page-break-after:avoid}
+html.docpdf #editor h1,html.docpdf #editor h2,html.docpdf #editor h3,html.docpdf #editor h4,html.docpdf #editor h5,html.docpdf #editor h6{break-after:avoid;page-break-after:avoid}
 html.docpdf #editor pre,html.docpdf #editor blockquote,html.docpdf #editor table,html.docpdf #editor img,html.docpdf #editor .mmd{break-inside:avoid;page-break-inside:avoid}
 #editor{font-size:calc(15px * var(--text-zoom))}
 #src{font-size:calc(13.5px * var(--text-zoom))}
@@ -209,7 +237,7 @@ html.wide-half #editor{max-width:calc((820px + 100%) / 2)}
 <div class="tb" id="tb">
   <div class="grp" id="fmt">
     <select id="blk" title="Blokstijl">
-      <option value="p">Alinea</option><option value="h1">Kop 1</option><option value="h2">Kop 2</option><option value="h3">Kop 3</option><option value="h4">Kop 4</option><option value="blockquote">Citaat</option><option value="pre">Codeblok</option>
+      <option value="p">Alinea</option><option value="h1">Kop 1</option><option value="h2">Kop 2</option><option value="h3">Kop 3</option><option value="h4">Kop 4</option><option value="h5">Kop 5</option><option value="h6">Kop 6</option><option value="blockquote">Citaat</option><option value="pre">Codeblok</option>
     </select>
     <span class="sep"></span>
     <button data-c="bold" class="ic" title="Vet (Ctrl+B)" aria-label="Vet"><b>B</b></button>
@@ -302,7 +330,10 @@ html.wide-half #editor{max-width:calc((820px + 100%) / 2)}
   <div class="pane hide" id="ps">
     <div id="srcWrap">
       <div id="srcGutter" aria-hidden="true"><div id="srcLines"></div></div>
-      <textarea id="src" spellcheck="false" placeholder="Markdown…"></textarea>
+      <div id="srcEditor">
+        <pre id="srcHighlight" aria-hidden="true"></pre>
+        <textarea id="src" spellcheck="false" placeholder="Markdown…"></textarea>
+      </div>
     </div>
   </div>
 </main>
@@ -467,6 +498,16 @@ td.addRule('frontmatter',{filter:n=>n.nodeName==='DIV'&&n.classList&&n.classList
   replacement:(c,n)=>'\n\n---\n'+(n.getAttribute('data-src')||'')+'\n---\n\n'});
 td.addRule('mermaid',{filter:n=>n.nodeName==='DIV'&&n.classList&&n.classList.contains('mmd'),
   replacement:(c,n)=>'\n\n```mermaid\n'+(n.getAttribute('data-src')||'').replace(/\s+$/,'')+'\n```\n\n'});
+td.addRule('footnoteRef',{filter:n=>n.nodeName==='SUP'&&n.classList&&n.classList.contains('fn-ref'),
+  replacement:(c,n)=>'[^'+(n.getAttribute('data-fn')||'')+']'});
+td.addRule('footnotes',{filter:n=>n.nodeName==='DIV'&&n.classList&&n.classList.contains('footnotes'),
+  replacement:(c,n)=>'\n\n'+(n.getAttribute('data-src')||'').replace(/\s+$/,'')+'\n\n'});
+const KEEP_INLINE_TAGS={MARK:'mark',SUB:'sub',SUP:'sup',KBD:'kbd',ABBR:'abbr',VAR:'var',SAMP:'samp',Q:'q',CITE:'cite'};
+td.addRule('inlineHtml',{filter:n=>n.nodeType===1&&!!KEEP_INLINE_TAGS[n.nodeName]&&!(n.nodeName==='SUP'&&n.classList&&n.classList.contains('fn-ref')),
+  replacement:(c,n)=>{
+    const tag=KEEP_INLINE_TAGS[n.nodeName],title=n.getAttribute('title');
+    return '<'+tag+(title?' title="'+String(title).replace(/"/g,'&quot;')+'"':'')+'>'+c+'</'+tag+'>';
+  }});
 td.keep([]);
 
 function clean(html){
@@ -475,7 +516,7 @@ function clean(html){
   t.content.querySelectorAll('*').forEach(e=>{[...e.attributes].forEach(a=>{
     const n=a.name.toLowerCase();
     if(n.startsWith('on')||(['href','src'].includes(n)&&/^\s*javascript:/i.test(a.value)))e.removeAttribute(a.name);
-    else if(!['href','src','alt','title','type','checked','colspan','rowspan','start','align','class','data-md-src'].includes(n))e.removeAttribute(a.name);
+    else if(!['href','src','alt','title','type','checked','colspan','rowspan','start','align','class','data-md-src','data-fn'].includes(n))e.removeAttribute(a.name);
   });});
   return t.innerHTML;
 }
@@ -531,12 +572,116 @@ function resolveImages(root){
   if(!bridgeReady||!root||!root.querySelectorAll)return;
   root.querySelectorAll('img[src]').forEach(resolveImg);
 }
+// Voetnoten: [^label] in de tekst en [^label]: definities. Definities worden
+// uit de Markdown gehaald, als genummerde lijst onderaan getoond en bij het
+// converteren terug naar Markdown weer als definitieblok weggeschreven.
+const FN_KEY=s=>String(s||'').trim().toLowerCase();
+const escAttr=s=>String(s).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+function extractFootnotes(body){
+  const lines=String(body||'').split('\n');
+  const keep=new Array(lines.length).fill(true),defs=[],rawChunks=[];
+  let fenceChar='',fenceLen=0;
+  for(let i=0;i<lines.length;i++){
+    const line=lines[i];
+    if(fenceChar){
+      if(new RegExp('^\\s{0,3}'+fenceChar+'{'+fenceLen+',}\\s*$').test(line)){fenceChar='';fenceLen=0}
+      continue;
+    }
+    const fo=/^\s{0,3}(`{3,}|~{3,})/.exec(line);
+    if(fo){fenceChar=fo[1][0];fenceLen=fo[1].length;continue}
+    const m=/^ {0,3}\[\^([^\]\s]+)\]:[ \t]*([\s\S]*)$/.exec(line);
+    if(!m)continue;
+    const rawLines=[line],cont=[m[2]],blankPending=[];
+    let j=i+1;
+    while(j<lines.length){
+      const l=lines[j];
+      if(/^\s*$/.test(l)){
+        let k=j+1;while(k<lines.length&&/^\s*$/.test(lines[k]))k++;
+        if(k<lines.length&&/^(?: {2,}|\t)/.test(lines[k])){blankPending.push(l);j++;continue}
+        break;
+      }
+      if(/^(?: {2,}|\t)/.test(l)){
+        while(blankPending.length){rawLines.push(blankPending.shift());cont.push('')}
+        rawLines.push(l);cont.push(l.replace(/^(?: {1,4}|\t)/,''));
+        j++;continue;
+      }
+      break;
+    }
+    for(let k=i;k<j;k++)keep[k]=false;
+    defs.push({key:FN_KEY(m[1]),label:m[1],content:cont.join('\n').replace(/\s+$/,'')});
+    rawChunks.push(rawLines.join('\n'));
+    i=j-1;
+  }
+  if(!defs.length)return null;
+  const byKey=new Map();
+  for(const d of defs)if(!byKey.has(d.key))byKey.set(d.key,d);
+  const nums=new Map();let nextNum=1;
+  const bodyLines=[];
+  for(let i=0;i<lines.length;i++)if(keep[i])bodyLines.push(lines[i]);
+  const outLines=[];
+  fenceChar='';fenceLen=0;
+  for(const line of bodyLines){
+    const fo=/^\s{0,3}(`{3,}|~{3,})/.exec(line);
+    if(fenceChar){
+      if(new RegExp('^\\s{0,3}'+fenceChar+'{'+fenceLen+',}\\s*$').test(line)){fenceChar='';fenceLen=0}
+      outLines.push(line);continue;
+    }
+    if(fo){fenceChar=fo[1][0];fenceLen=fo[1].length;outLines.push(line);continue}
+    let outLine='',i=0;
+    while(i<line.length){
+      if(line[i]==='`'){
+        let n=0;while(line[i+n]==='`')n++;
+        const fence='`'.repeat(n),end=line.indexOf(fence,i+n);
+        if(end!==-1){outLine+=line.slice(i,end+n);i=end+n;continue}
+      }
+      let bs=0;for(let k=i-1;k>=0&&line[k]==='\\';k--)bs++;
+      if(line[i]==='['&&line[i+1]==='^'&&bs%2===0){
+        const end=line.indexOf(']',i+2);
+        if(end!==-1&&end>i+2){
+          const rawLabel=line.slice(i+2,end),key=FN_KEY(rawLabel);
+          if(!/\s/.test(rawLabel)&&byKey.has(key)){
+            if(!nums.has(key))nums.set(key,nextNum++);
+            outLine+='<sup class="fn-ref" data-fn="'+escAttr(rawLabel)+'">['+nums.get(key)+']</sup>';
+            i=end+1;continue;
+          }
+        }
+      }
+      outLine+=line[i];i++;
+    }
+    outLines.push(outLine);
+  }
+  const ordered=[...defs].filter(d=>nums.has(d.key)).sort((a,b)=>nums.get(a.key)-nums.get(b.key));
+  for(const d of defs)if(!nums.has(d.key)){nums.set(d.key,nextNum++);ordered.push(d)}
+  const final=[];const seen=new Set();
+  for(const d of ordered){if(seen.has(d.key))continue;seen.add(d.key);final.push({...d,num:nums.get(d.key)})}
+  return {body:outLines.join('\n'),defs:final,raw:rawChunks.join('\n')};
+}
+function footnotesBlock(fn){
+  const d=document.createElement('div');
+  d.className='footnotes';d.setAttribute('contenteditable','false');d.setAttribute('data-src',fn.raw||'');
+  d.title='Voetnoten · klik om te bewerken';
+  const ol=document.createElement('ol');
+  fn.defs.forEach(def=>{
+    const li=document.createElement('li');
+    li.setAttribute('data-fn-key',def.key);
+    li.innerHTML=clean(marked.parse(def.content||''))||'&nbsp;';
+    ol.appendChild(li);
+  });
+  d.appendChild(ol);
+  return d;
+}
 const toHTML=md=>{
   const t=document.createElement('template');
   if(docKind==='mmd'){t.content.appendChild(mmdBlock(md||''));return t.innerHTML}
   const fm=splitFM(md);
-  t.innerHTML=clean(marked.parse(fm?fm.rest:String(md||'')));
+  const bodyText=fm?fm.rest:String(md||'');
+  const fn=docKind==='mmd'?null:extractFootnotes(bodyText);
+  t.innerHTML=clean(marked.parse(fn?fn.body:bodyText));
   if(fm)t.content.insertBefore(fmBlock(fm.raw),t.content.firstChild);
+  if(fn){
+    t.content.querySelectorAll('.fn-ref').forEach(el=>el.setAttribute('contenteditable','false'));
+    t.content.appendChild(footnotesBlock(fn));
+  }
   if(hasMermaid)t.content.querySelectorAll('pre > code').forEach(code=>{
     if(!/\blanguage-mermaid\b/.test(code.className||''))return;
     code.parentElement.replaceWith(mmdBlock(code.textContent));
@@ -704,11 +849,142 @@ link(pe,src);link(src,pe);
 // Regelnummers in de Markdown-bron: de nummers staan in een eigen goot en
 // worden via een onzichtbare spiegel-div op dezelfde hoogte gezet als de
 // (ook zacht afgebroken) regels van de textarea.
-const srcGutter=$('#srcGutter'),srcLines=$('#srcLines');
+const srcGutter=$('#srcGutter'),srcLines=$('#srcLines'),srcHighlight=$('#srcHighlight');
 let srcMirror=null,gutterRaf=0;
 function scheduleSrcGutter(){
   if(gutterRaf)return;
   gutterRaf=requestAnimationFrame(()=>{gutterRaf=0;updateSrcGutter()});
+}
+// Syntaxis-kleuring voor de Markdown-bron. De uitvoer behoudt elke tekenpositie
+// en gebruikt alleen kleur (geen andere dikte of cursivering), zodat de
+// doorzichtige textarea erboven exact op dezelfde plekken tekst en cursor houdt.
+function hlInline(text){
+  let out='',buf='',i=0;
+  const flush=()=>{if(buf){out+=esc(buf);buf=''}};
+  while(i<text.length){
+    const c=text[i];
+    if(c==='`'){
+      let n=0;while(text[i+n]==='`')n++;
+      const fence='`'.repeat(n),end=text.indexOf(fence,i+n);
+      if(end!==-1){
+        flush();out+='<span class="hl-code">'+esc(text.slice(i,end+n))+'</span>';i=end+n;continue;
+      }
+    }
+    if(c==='['&&text[i+1]==='^'){
+      const end=text.indexOf(']',i+2);
+      if(end!==-1&&end>i+2&&!/\s/.test(text.slice(i+2,end))){
+        flush();out+='<span class="hl-syntax">'+esc(text.slice(i,end+1))+'</span>';i=end+1;continue;
+      }
+    }
+    if((c==='!'&&text[i+1]==='[')||c==='['){
+      const isImg=c==='!',openLen=isImg?2:1,closeBracket=text.indexOf(']',i+openLen);
+      if(closeBracket!==-1&&text[closeBracket+1]==='('){
+        const closeParen=text.indexOf(')',closeBracket+2);
+        if(closeParen!==-1){
+          flush();
+          out+='<span class="hl-syntax">'+esc(text.slice(i,i+openLen))+'</span>';
+          out+=hlInline(text.slice(i+openLen,closeBracket));
+          out+='<span class="hl-syntax">](</span><span class="hl-url">'+esc(text.slice(closeBracket+2,closeParen))+'</span><span class="hl-syntax">)</span>';
+          i=closeParen+1;continue;
+        }
+      }
+    }
+    if((c==='*'||c==='_')&&text[i+1]===c){
+      const d=c+c,end=text.indexOf(d,i+2);
+      if(end!==-1&&end>i+2){
+        flush();
+        out+='<span class="hl-syntax">'+esc(d)+'</span><span class="hl-strong">'+hlInline(text.slice(i+2,end))+'</span><span class="hl-syntax">'+esc(d)+'</span>';
+        i=end+2;continue;
+      }
+    }
+    if(c==='~'&&text[i+1]==='~'){
+      const end=text.indexOf('~~',i+2);
+      if(end!==-1&&end>i+2){
+        flush();
+        out+='<span class="hl-syntax">~~</span><span class="hl-em">'+hlInline(text.slice(i+2,end))+'</span><span class="hl-syntax">~~</span>';
+        i=end+2;continue;
+      }
+    }
+    if(c==='*'||c==='_'){
+      const end=text.indexOf(c,i+1);
+      if(end!==-1&&end>i+1&&!/\s/.test(text[i+1])&&!/\s/.test(text[end-1])&&!(c==='_'&&/\w/.test(text[i-1]||'')&&/\w/.test(text[end+1]||''))){
+        flush();
+        out+='<span class="hl-syntax">'+esc(c)+'</span><span class="hl-em">'+hlInline(text.slice(i+1,end))+'</span><span class="hl-syntax">'+esc(c)+'</span>';
+        i=end+1;continue;
+      }
+    }
+    if(c==='<'){
+      const rest=text.slice(i);
+      const m=/^<((?:https?:\/\/|mailto:)[^>\s]+|[\w.+-]+@[\w.-]+)>/.exec(rest);
+      if(m){flush();out+='<span class="hl-link">'+esc(m[0])+'</span>';i+=m[0].length;continue}
+      const mt=/^<\/?[A-Za-z][^>\n]*>/.exec(rest);
+      if(mt){flush();out+='<span class="hl-syntax">'+esc(mt[0])+'</span>';i+=mt[0].length;continue}
+    }
+    buf+=c;i++;
+  }
+  flush();
+  return out;
+}
+function mdHighlight(md){
+  const s=String(md||'');
+  const fm=splitFM(s);
+  const fmPrefix=fm?s.slice(0,s.length-fm.rest.length):'';
+  const fmLines=fmPrefix?fmPrefix.replace(/\r?\n$/,'').split('\n').length:0;
+  const lines=s.split('\n'),out=[];
+  let fenceChar='',fenceLen=0;
+  for(let li=0;li<lines.length;li++){
+    const line=lines[li];
+    if(li<fmLines){
+      if(li===0||li===fmLines-1)out.push('<span class="hl-fm-delim">'+esc(line)+'</span>');
+      else{
+        const m=/^(\s*)([A-Za-z0-9_.-]+)(\s*:)([\s\S]*)$/.exec(line);
+        if(m)out.push(esc(m[1])+'<span class="hl-fm-key">'+esc(m[2]+m[3])+'</span><span class="hl-fm-val">'+esc(m[4])+'</span>');
+        else if(/^\s*#/.test(line))out.push('<span class="hl-comment">'+esc(line)+'</span>');
+        else out.push('<span class="hl-fm-val">'+esc(line)+'</span>');
+      }
+      continue;
+    }
+    if(fenceChar){
+      if(new RegExp('^\\s{0,3}'+fenceChar+'{'+fenceLen+',}\\s*$').test(line)){
+        out.push('<span class="hl-syntax">'+esc(line)+'</span>');fenceChar='';fenceLen=0;
+      }else out.push('<span class="hl-code">'+esc(line)+'</span>');
+      continue;
+    }
+    const fenceOpen=/^\s{0,3}(`{3,}|~{3,})([\s\S]*)$/.exec(line);
+    if(fenceOpen){
+      fenceChar=fenceOpen[1][0];fenceLen=fenceOpen[1].length;
+      out.push('<span class="hl-syntax">'+esc(fenceOpen[1])+'</span>'+(fenceOpen[2]?'<span class="hl-code">'+esc(fenceOpen[2])+'</span>':''));
+      continue;
+    }
+    const h=/^(\s{0,3})(#{1,6})([ \t]+)([\s\S]*)$/.exec(line);
+    if(h){
+      out.push(esc(h[1])+'<span class="hl-syntax">'+h[2]+'</span>'+esc(h[3])+'<span class="hl-head">'+hlInline(h[4])+'</span>');
+      continue;
+    }
+    if(/^\s{0,3}([-*_])(?:\s*\1){2,}\s*$/.test(line)||/^\s{0,3}=+\s*$/.test(line)){
+      out.push('<span class="hl-syntax">'+esc(line)+'</span>');continue;
+    }
+    if(/^\s*\|?\s*:?-{1,}:?\s*(\|\s*:?-{1,}:?\s*)+\|?\s*$/.test(line)){
+      out.push('<span class="hl-syntax">'+esc(line)+'</span>');continue;
+    }
+    const fd=/^(\s{0,3})(\[\^([^\]\s]+)\]:)([\s\S]*)$/.exec(line);
+    if(fd){
+      out.push(esc(fd[1])+'<span class="hl-syntax">'+esc(fd[2])+'</span>'+hlInline(fd[4]));continue;
+    }
+    const bq=/^(\s*(?:>\s?)+)([\s\S]*)$/.exec(line);
+    if(bq){
+      out.push('<span class="hl-quote">'+esc(bq[1])+'</span>'+hlInline(bq[2]));continue;
+    }
+    const lst=/^(\s*)([-+*]|\d+[.)])([ \t]+)(\[[ xX]\](?:[ \t]+)?)?([\s\S]*)$/.exec(line);
+    if(lst){
+      out.push(esc(lst[1])+'<span class="hl-syntax">'+esc(lst[2])+'</span>'+esc(lst[3])+(lst[4]?'<span class="hl-syntax">'+esc(lst[4])+'</span>':'')+hlInline(lst[5]));
+      continue;
+    }
+    out.push(hlInline(line));
+  }
+  let html='';
+  for(const l of out)html+='<div class="hl-line">'+(l||'\u200b')+'</div>';
+  return html;
 }
 function updateSrcGutter(){
   if(!srcGutter||$('#ps').classList.contains('hide'))return;
@@ -720,16 +996,11 @@ function updateSrcGutter(){
     srcMirror.style.cssText='position:absolute;left:-9999px;top:0;visibility:hidden;pointer-events:none;box-sizing:border-box;margin:0;border:0';
     document.body.appendChild(srcMirror);
   }
-  const cs=getComputedStyle(src),m=srcMirror;
-  m.style.width=w+'px';
-  m.style.font=cs.font;
-  m.style.lineHeight=cs.lineHeight;
-  m.style.padding=cs.padding;
-  m.style.whiteSpace=cs.whiteSpace;
-  m.style.overflowWrap=cs.overflowWrap;
-  m.style.wordBreak=cs.wordBreak;
-  m.style.letterSpacing=cs.letterSpacing;
-  m.style.tabSize=cs.tabSize;
+  const cs=getComputedStyle(src),m=srcMirror,hl=srcHighlight;
+  const boxStyle={width:w+'px',font:cs.font,lineHeight:cs.lineHeight,padding:cs.padding,whiteSpace:cs.whiteSpace,
+    overflowWrap:cs.overflowWrap,wordBreak:cs.wordBreak,letterSpacing:cs.letterSpacing,tabSize:cs.tabSize};
+  Object.assign(m.style,boxStyle);
+  Object.assign(hl.style,boxStyle);
   const lines=src.value.split('\n');
   m.textContent='';
   const divs=[];
@@ -747,8 +1018,15 @@ function updateSrcGutter(){
   srcLines.innerHTML=html;
   srcLines.style.height=docH+'px';
   srcGutter.scrollTop=src.scrollTop;
+  hl.innerHTML=mdHighlight(src.value);
+  hl.scrollTop=src.scrollTop;
+  hl.scrollLeft=src.scrollLeft;
 }
-src.addEventListener('scroll',()=>{srcGutter.scrollTop=src.scrollTop});
+src.addEventListener('scroll',()=>{
+  srcGutter.scrollTop=src.scrollTop;
+  srcHighlight.scrollTop=src.scrollTop;
+  srcHighlight.scrollLeft=src.scrollLeft;
+});
 window.addEventListener('resize',()=>{if(mode!=='wysiwyg')scheduleSrcGutter()});
 
 // Documentoverzicht: koppen uit de Markdown-bron (codeblokken en front matter
@@ -1053,6 +1331,16 @@ async function editFrontMatter(blk){
   lock=true;blk.replaceWith(fmBlock(raw));mo.takeRecords();lock=false;
   fromEditor();
 }
+async function editFootnotes(blk){
+  const cur=blk.getAttribute('data-src')||'';
+  const v=await askArea('Voetnoten',cur,null,false);
+  if(v==null)return;
+  const raw=v.replace(/\r\n?/g,'\n').replace(/\s+$/,'');
+  if(raw===cur.replace(/\s+$/,''))return;
+  lock=true;blk.setAttribute('data-src',raw);mo.takeRecords();lock=false;
+  fromEditor();
+  renderEditor(src.value);
+}
 // Sjabloon met veelgebruikte front-matter-eigenschappen
 function fmTemplate(){
   const d=new Date(),p=n=>String(n).padStart(2,'0');
@@ -1222,7 +1510,7 @@ function sync(){
   const sel=getSelection();
   if(!sel.anchorNode||!ed.contains(sel.anchorNode)){updateTableBar();return}
   const t=currentBlock();
-  $('#blk').value=['h1','h2','h3','h4','blockquote','pre'].includes(t)?t:'p';
+  $('#blk').value=['h1','h2','h3','h4','h5','h6','blockquote','pre'].includes(t)?t:'p';
   $('#bQuote').classList.toggle('on',t==='blockquote');
   $('#bCodeBlock').classList.toggle('on',t==='pre');
   updateTableBar();
@@ -1376,7 +1664,7 @@ ed.addEventListener('keydown',e=>{
   const blk=s.anchorNode.parentElement.closest('p,div');if(!blk||blk===ed||blk.closest('li,pre'))return;
   const txt=blk.textContent;
   if(e.key===' '){
-    const m=txt.match(/^(#{1,4}|-|\*|\d+\.|>|\[\])$/);if(!m)return;
+    const m=txt.match(/^(#{1,6}|-|\*|\d+\.|>|\[\])$/);if(!m)return;
     e.preventDefault();blk.textContent='';
     const k=m[1];
     if(k[0]==='#')exec('formatBlock','h'+k.length);
@@ -1395,6 +1683,14 @@ ed.addEventListener('paste',e=>{
   if(h)insertHTML(clean(h)); else if(t)insertHTML(toHTML(t));
 });
 ed.addEventListener('click',e=>{
+  const fr=e.target.closest('.fn-ref');
+  if(fr){
+    e.preventDefault();
+    const key=(fr.getAttribute('data-fn')||'').toLowerCase();
+    const item=[...ed.querySelectorAll('.footnotes li')].find(li=>(li.getAttribute('data-fn-key')||'')===key);
+    if(item)item.scrollIntoView({block:'center'});
+    return;
+  }
   const fm=e.target.closest('.fm');
   if(fm){e.preventDefault();editFrontMatter(fm);return}
   const mmd=e.target.closest('.mmd');
@@ -1404,6 +1700,8 @@ ed.addEventListener('click',e=>{
   if(e.target.matches('input[type=checkbox]')){if(e.target.checked)e.target.setAttribute('checked','');else e.target.removeAttribute('checked');fromEditor()}
   const a=e.target.closest('a[href]');
   if(a&&!e.shiftKey&&!e.altKey){e.preventDefault();openHref(a.getAttribute('href'),(e.metaKey||e.ctrlKey)?'new':'same')}
+  const fnb=e.target.closest('.footnotes');
+  if(fnb){e.preventDefault();editFootnotes(fnb);return}
 });
 
 // Bestanden
@@ -1477,6 +1775,7 @@ function docHTML(title,body){
     +'pre code{background:none;padding:0}blockquote{margin:1em 0;padding:.2em 1em;border-left:4px solid #1d5fd0;color:#6b7280}'
     +'table{border-collapse:collapse}th,td{border:1px solid #dcdad2;padding:6px 10px}th{background:#f0eee8}img{max-width:100%}a{color:#1d5fd0}'
     +'.fm{margin:0 0 1.2em;padding:10px 12px;border:1px solid #dcdad2;border-radius:8px;font:13px/1.55 ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap}.fm-line{min-height:1.55em}.fm-key{color:#1a7f37}.fm-val{color:#cf222e}.fm-comment{color:#6b7280}'
+    +'.fn-ref{color:#1d5fd0}.footnotes{margin:2em 0 0;padding-top:.8em;border-top:1px solid #dcdad2;font-size:.9em;color:#6b7280}.footnotes ol{padding-left:1.5em}.footnotes p{margin:.2em 0}'
     +'</style></head><body>'+body+'</body></html>';
 }
 
@@ -1773,7 +2072,7 @@ async function docxBytes(md){
       if(n.nodeType===3){if(n.nodeValue.trim())out+=para('',run(n.nodeValue,{}));return}
       if(n.nodeType!==1)return;
       const tag=n.tagName.toLowerCase();
-      if(/^h[1-4]$/.test(tag)){out+=para('<w:pStyle w:val="Heading'+tag[1]+'"/>',runs(n,{}));return}
+      if(/^h[1-6]$/.test(tag)){out+=para('<w:pStyle w:val="Heading'+tag[1]+'"/>',runs(n,{}));return}
       if(tag==='div'&&n.classList&&n.classList.contains('fm')){out+=code({textContent:n.getAttribute('data-src')||''});return}
       if(tag==='div'&&n.classList&&n.classList.contains('mmd')){out+=para('',draw(n,'Diagram'));return}
       switch(tag){
@@ -1820,6 +2119,8 @@ async function docxBytes(md){
     +'<w:style w:type="paragraph" w:styleId="Heading2"><w:name w:val="heading 2"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:qFormat/><w:pPr><w:keepNext/><w:spacing w:before="280" w:after="100"/></w:pPr><w:rPr><w:b/><w:sz w:val="32"/><w:szCs w:val="32"/></w:rPr></w:style>'
     +'<w:style w:type="paragraph" w:styleId="Heading3"><w:name w:val="heading 3"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:qFormat/><w:pPr><w:keepNext/><w:spacing w:before="240" w:after="80"/></w:pPr><w:rPr><w:b/><w:sz w:val="26"/><w:szCs w:val="26"/></w:rPr></w:style>'
     +'<w:style w:type="paragraph" w:styleId="Heading4"><w:name w:val="heading 4"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:qFormat/><w:pPr><w:keepNext/><w:spacing w:before="200" w:after="80"/></w:pPr><w:rPr><w:b/><w:sz w:val="22"/><w:szCs w:val="22"/></w:rPr></w:style>'
+    +'<w:style w:type="paragraph" w:styleId="Heading5"><w:name w:val="heading 5"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:qFormat/><w:pPr><w:keepNext/><w:spacing w:before="180" w:after="60"/></w:pPr><w:rPr><w:b/><w:sz w:val="20"/><w:szCs w:val="20"/></w:rPr></w:style>'
+    +'<w:style w:type="paragraph" w:styleId="Heading6"><w:name w:val="heading 6"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:qFormat/><w:pPr><w:keepNext/><w:spacing w:before="160" w:after="60"/></w:pPr><w:rPr><w:b/><w:color w:val="666666"/><w:sz w:val="20"/><w:szCs w:val="20"/></w:rPr></w:style>'
     +'<w:style w:type="paragraph" w:styleId="Quote"><w:name w:val="Quote"/><w:basedOn w:val="Normal"/><w:qFormat/><w:rPr><w:i/><w:color w:val="555555"/></w:rPr></w:style>'
     +'<w:style w:type="paragraph" w:styleId="CodeBlock"><w:name w:val="Code Block"/><w:basedOn w:val="Normal"/><w:rPr><w:rFonts w:ascii="Consolas" w:hAnsi="Consolas" w:cs="Consolas"/><w:sz w:val="20"/><w:szCs w:val="20"/></w:rPr></w:style>'
     +'<w:style w:type="paragraph" w:styleId="ListParagraph"><w:name w:val="List Paragraph"/><w:basedOn w:val="Normal"/></w:style>'
