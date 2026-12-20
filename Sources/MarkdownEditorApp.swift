@@ -207,7 +207,7 @@ struct MarkdownEditorApp: App {
                 Button("Tabel…") { NotificationCenter.default.post(name: .mdInsert, object: "table") }
                 Button("Diagram…") { NotificationCenter.default.post(name: .mdInsert, object: "diagram") }
                 Button("Voetnoot") { NotificationCenter.default.post(name: .mdInsert, object: "footnote") }
-                Button("Front matter invoegen") { NotificationCenter.default.post(name: .mdInsert, object: "frontmatter") }
+                Button("Front matter") { NotificationCenter.default.post(name: .mdInsert, object: "frontmatter") }
                     .keyboardShortcut("f", modifiers: [.command, .option])
                 Divider()
                 Menu("Kop") {

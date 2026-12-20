@@ -721,9 +721,27 @@ struct EditorView: NSViewRepresentable {
             }
         }
 
+        /// Zorgt dat de editor zijn uitgestelde wijzigingen eerst naar de bron en de app laat schrijven.
+        private func flushEditorText(_ completion: @escaping () -> Void) {
+            guard let web = self.web else { completion(); return }
+            web.evaluateJavaScript("window.mdFlush ? window.mdFlush() : null") { [weak self] result, _ in
+                guard let self = self else { completion(); return }
+                if let text = result as? String, text != self.parent.text {
+                    self.lastFromJS = text
+                    self.lastPushed = nil
+                    self.parent.text = text
+                }
+                DispatchQueue.main.async { completion() }
+            }
+        }
+
         /// Schrijft het document naar een nieuwe naam of locatie en gaat daar verder.
         /// Het originele bestand blijft ongewijzigd; dit is de echte "Opslaan als".
         private func saveAsCurrentDocument() {
+            flushEditorText { [weak self] in self?.saveAsCurrentDocumentNow() }
+        }
+
+        private func saveAsCurrentDocumentNow() {
             guard let doc = document else {
                 notify("Geen document om op te slaan")
                 return
@@ -756,6 +774,10 @@ struct EditorView: NSViewRepresentable {
 
         /// Schrijft het huidige document weg; vraagt eerst om een bestandsnaam als het nog geen bestand is.
         private func saveCurrentDocument(completion: @escaping (Bool) -> Void) {
+            flushEditorText { [weak self] in self?.saveCurrentDocumentNow(completion: completion) }
+        }
+
+        private func saveCurrentDocumentNow(completion: @escaping (Bool) -> Void) {
             guard let doc = document else {
                 completion(false)
                 return

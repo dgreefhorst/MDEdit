@@ -50,6 +50,9 @@ Het menu **Invoegen** bevat opdrachten voor een link (Cmd+K), afbeelding, tabel,
 ## Tabellen
 Zodra de cursor in een tabelcel staat, verschijnt een tabelbalk met **Rij +**, **Rij −**, **Kolom +**, **Kolom −** en een keuze voor de kolomuitlijning (links, midden, rechts). De koprij kan niet worden verwijderd en een tabel houdt altijd minstens één rij en één kolom. De uitlijning wordt als GFM-notatie (`:---`, `:---:`, `---:`) in de Markdown-bron opgeslagen en bij het openen weer toegepast.
 
+## Grote documenten
+Bij grote bestanden worden zware bewerkingen uitgesteld tot je even stopt met typen: de editor synchroniseert de Markdown-bron en de app dan alsnog, en de woordtelling wordt daarna bijgewerkt. De undo-geschiedenis is op geheugengrootte begrensd en de lokale browseropslag wordt in de app overgeslagen. In de Markdown-bron worden regelnummers en syntaxkleuring boven circa 60.000 tekens tijdens het typen tijdelijk verborgen en daarna bijgewerkt; boven circa 200.000 tekens schakelt de bronweergave over op een snelle tekstweergave zonder regelnummers en kleuring.
+
 ## Markdown-bron
 In de Markdown-weergave en de gesplitste weergave tonen regelnummers de regels van de bron en is de Markdown gesyntax-highlight: koppen, opmaak, code, links, citaten, lijsten, front matter en voetnoten krijgen een eigen kleur. De regelnummers en highlighting blijven uitgelijnd bij zachte regelafbreking, scrollen en tekstzoom.
 

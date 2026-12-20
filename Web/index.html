@@ -54,6 +54,11 @@ main{flex:1;min-height:0;display:flex;position:relative}
 :root[data-theme="dark"] #src::selection{background:rgba(110,162,255,.3)}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]) #src::selection{background:rgba(110,162,255,.3)}}
 .hide{display:none}
+html.src-typing #srcHighlight,html.src-typing #srcGutter{visibility:hidden!important}
+html.plain-src #srcHighlight,html.plain-src #srcGutter{display:none!important}
+html.src-typing #src,html.plain-src #src{color:var(--ink);-webkit-text-fill-color:var(--ink)}
+html.src-typing #src::selection,html.plain-src #src::selection{color:var(--ink);-webkit-text-fill-color:var(--ink)}
+html.src-typing #src::placeholder,html.plain-src #src::placeholder{color:var(--muted);-webkit-text-fill-color:var(--muted)}
 #start{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(0,0,0,.35)}
 #start.hide{display:none}
 #start .start-card{width:min(440px,90vw);max-height:85vh;overflow:auto;display:flex;flex-direction:column;gap:10px;padding:16px;background:var(--surface);border:1px solid var(--line);border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.25)}
@@ -692,15 +697,76 @@ const toHTML=md=>{
 const toMD=()=>docKind==='mmd'?src.value:td.turndown(ed.innerHTML).trim()+'\n';
 
 let mode='wysiwyg', lock=false, timer=null, fromNative=false, bridgeReady=false, nativeCap=0, imgHintShown=false;
-function stats(){const t=src.value.replace(/[#>*_`~\-\[\]()|!]/g,' ').trim();$('#stat').textContent=(t?t.split(/\s+/).length:0)+' woorden · '+src.value.length+' tekens'}
-function persist(){if(bridgeReady&&!fromNative&&window.webkit&&webkit.messageHandlers&&webkit.messageHandlers.md)webkit.messageHandlers.md.postMessage(src.value);dirty=true;label();scheduleSrcGutter();scheduleOutline();clearTimeout(timer);timer=setTimeout(()=>{try{localStorage.setItem('md-editor-doc',src.value)}catch(e){}
+const EDITOR_SYNC_DEBOUNCE_CHARS=100000,EDITOR_RENDER_DEBOUNCE_CHARS=100000,NATIVE_SYNC_CHARS=80000,STATS_LARGE_CHARS=100000,SRC_OVERLAY_DEBOUNCE_CHARS=60000,SRC_PLAIN_CHARS=200000,HIST_CHAR_BUDGET=8000000;
+let statsTimer=0,nativeSyncTimer=0,nativeSyncPending=false,editorSyncPending=false,editorSyncTimer=0,editorSyncRaf=0,editorStale=false,editorRenderTimer=0;
+function stats(){
+  const v=src.value;
+  if(v.length>STATS_LARGE_CHARS){
+    $('#stat').textContent=v.length+' tekens';
+    clearTimeout(statsTimer);
+    statsTimer=setTimeout(()=>{
+      statsTimer=0;
+      const cur=src.value,t=cur.replace(/[#>*_`~\-\[\]()|!]/g,' ').trim();
+      $('#stat').textContent=(t?t.split(/\s+/).length:0)+' woorden · '+cur.length+' tekens';
+    },280);
+    return;
+  }
+  clearTimeout(statsTimer);statsTimer=0;
+  const t=v.replace(/[#>*_`~\-\[\]()|!]/g,' ').trim();
+  $('#stat').textContent=(t?t.split(/\s+/).length:0)+' woorden · '+v.length+' tekens';
+}
+function postNativeNow(){
+  clearTimeout(nativeSyncTimer);nativeSyncTimer=0;nativeSyncPending=false;
+  if(bridgeReady&&!fromNative&&window.webkit&&webkit.messageHandlers&&webkit.messageHandlers.md)webkit.messageHandlers.md.postMessage(src.value);
+}
+function scheduleNativeSync(){
+  if(!bridgeReady||fromNative||!(window.webkit&&webkit.messageHandlers&&webkit.messageHandlers.md))return;
+  if(src.value.length<=NATIVE_SYNC_CHARS){postNativeNow();return}
+  nativeSyncPending=true;
+  if(!nativeSyncTimer)nativeSyncTimer=setTimeout(postNativeNow,140);
+}
+function flushNativeSync(){if(nativeSyncPending||nativeSyncTimer){nativeSyncPending=true;postNativeNow()}}
+function persist(){
+  scheduleNativeSync();
+  dirty=true;label();scheduleSrcGutter();scheduleOutline();clearTimeout(timer);
+  if(!bridgeReady&&src.value.length<=1000000)timer=setTimeout(()=>{try{localStorage.setItem('md-editor-doc',src.value)}catch(e){}
   if(handle&&dirty&&$('#auto').checked)writeHandle().catch(()=>{$('#saved').textContent='Auto-opslaan mislukt'});},500)}
-const pe=$('#pe');let raf=0,linking=new WeakSet;
-// Editor -> Markdown: elke DOM-wijziging (typen, knoppen, undo/redo, plakken, vinkjes) werkt de bron direct bij
-const mo=new MutationObserver(()=>{if(!lock){cancelAnimationFrame(raf);raf=requestAnimationFrame(fromEditor)}});
+const pe=$('#pe');let linking=new WeakSet;
+// Editor -> Markdown: elke DOM-wijziging (typen, knoppen, undo/redo, plakken, vinkjes) werkt de bron direct bij.
+// Bij grote documenten wordt het synchroniseren kort uitgesteld zodat snel typen niet bij elke toets het hele
+// document opnieuw door Turndown hoeft.
+function cancelEditorSync(){
+  if(editorSyncTimer){clearTimeout(editorSyncTimer);editorSyncTimer=0}
+  if(editorSyncRaf){cancelAnimationFrame(editorSyncRaf);editorSyncRaf=0}
+  editorSyncPending=false;
+}
+function cancelEditorRender(){if(editorRenderTimer){clearTimeout(editorRenderTimer);editorRenderTimer=0}}
+function scheduleEditorSync(){
+  if(lock)return;
+  editorSyncPending=true;
+  if(src.value.length>EDITOR_SYNC_DEBOUNCE_CHARS){
+    clearTimeout(editorSyncTimer);
+    editorSyncTimer=setTimeout(()=>{editorSyncTimer=0;flushEditorPending()},120);
+  }else if(!editorSyncRaf){
+    editorSyncRaf=requestAnimationFrame(()=>{editorSyncRaf=0;flushEditorPending()});
+  }
+}
+function flushEditorPending(){
+  if(editorSyncTimer){clearTimeout(editorSyncTimer);editorSyncTimer=0}
+  if(editorSyncRaf){cancelAnimationFrame(editorSyncRaf);editorSyncRaf=0}
+  const records=mo.takeRecords();
+  if(!editorSyncPending&&!records.length)return;
+  editorSyncPending=false;fromEditor();
+}
+const mo=new MutationObserver(()=>{if(!lock)scheduleEditorSync()});
 mo.observe(ed,{childList:true,subtree:true,characterData:true,attributes:true});
+ed.addEventListener('input',scheduleEditorSync);
 function fromEditor(){
+  if(editorSyncTimer){clearTimeout(editorSyncTimer);editorSyncTimer=0}
+  if(editorSyncRaf){cancelAnimationFrame(editorSyncRaf);editorSyncRaf=0}
+  editorSyncPending=false;
   if(lock)return;lock=true;
+  mo.takeRecords();
   const md=toMD();
   if(md!==src.value){
     const st=src.scrollTop,a=src.selectionStart,b=src.selectionEnd,f=document.activeElement===src;
@@ -711,7 +777,15 @@ function fromEditor(){
   lock=false;stats();persist();
 }
 // Markdown -> editor: bij elke toetsaanslag opnieuw renderen, scrollpositie behouden
-function renderEditor(md,scheduled){lock=true;const st=pe.scrollTop;ed.innerHTML=toHTML(md);mo.takeRecords();pe.scrollTop=st;lock=false;renderMermaid(scheduled)}
+function renderEditor(md,scheduled){
+  cancelEditorRender();cancelEditorSync();
+  lock=true;const st=pe.scrollTop;ed.innerHTML=toHTML(md);mo.takeRecords();pe.scrollTop=st;lock=false;editorStale=false;renderMermaid(scheduled)
+}
+function ensureEditor(){
+  cancelEditorRender();
+  if(!editorStale)return;
+  editorStale=false;renderEditor(src.value,true);
+}
 // Mermaid-blokken asynchroon renderen; de SVG-tekening mag de editor niet als 'bewerkt' markeren
 let mmdSeq=0,mmdTimer=null;
 const mmdGood=new Map(); // blokpositie -> laatst geslaagde {src,svg}, om de tekening te laten staan tijdens typen
@@ -768,8 +842,21 @@ function renderMermaid(scheduled){
   const run=()=>{mmdTimer=null;ed.querySelectorAll('.mmd').forEach(b=>{if(b.isConnected&&b.getAttribute('data-rendered')!=='1')mmdRenderInto(b)})};
   if(scheduled)mmdTimer=setTimeout(run,320);else run();
 }
-function fromSource(){histTouch(src.value);renderEditor(src.value,true);stats();persist()}
-function applyMD(md){mmdGood.clear();src.value=md;renderEditor(md);stats();persist()}
+function fromSource(){
+  histTouch(src.value);
+  if(src.value.length>SRC_OVERLAY_DEBOUNCE_CHARS&&mode!=='wysiwyg')document.documentElement.classList.add('src-typing');
+  if(mode==='source'){cancelEditorRender();editorStale=true}
+  else if(mode==='split'&&src.value.length>EDITOR_RENDER_DEBOUNCE_CHARS){
+    editorStale=true;clearTimeout(editorRenderTimer);
+    editorRenderTimer=setTimeout(()=>{editorRenderTimer=0;ensureEditor()},140);
+  }else renderEditor(src.value,true);
+  stats();persist();
+}
+function applyMD(md){
+  mmdGood.clear();src.value=md;cancelEditorRender();
+  if(mode==='source')editorStale=true;else renderEditor(md);
+  stats();persist();
+}
 function setMD(md){applyMD(md);histReset(md)}
 
 // Ongedaan maken / opnieuw: eigen geschiedenis op de Markdown-bron. De native
@@ -786,6 +873,13 @@ function updateHistButtons(){
 function histReset(md){
   histStack=[md==null?'':md];histFuture=[];histTime=0;updateHistButtons();
 }
+function histTrim(){
+  let total=0;
+  for(const s of histStack)total+=s.length;
+  for(const s of histFuture)total+=s.length;
+  while(histStack.length>1&&total>HIST_CHAR_BUDGET){total-=histStack[0].length;histStack.shift();histTime=0}
+  while(histFuture.length&&total>HIST_CHAR_BUDGET){total-=histFuture[0].length;histFuture.shift()}
+}
 // Kleine opeenvolgende wijzigingen (typen) bundelen tot één stap
 function histTouch(md){
   const last=histStack[histStack.length-1];
@@ -794,7 +888,7 @@ function histTouch(md){
   if(now-histTime<HIST_GROUP&&small&&histStack.length>1&&!histFuture.length)histStack[histStack.length-1]=md;
   else histStack.push(md);
   if(histStack.length>HIST_MAX)histStack.shift();
-  histFuture.length=0;histTime=now;updateHistButtons();
+  histFuture.length=0;histTime=now;histTrim();updateHistButtons();
 }
 function histRestore(){
   const md=histStack[histStack.length-1];
@@ -815,6 +909,7 @@ function histRedoStep(){
 }
 window.mdUndo=action=>{action==='redo'?histRedoStep():histUndoStep()};
 window.mdInsert=insertAction;
+window.mdFlush=function(){flushEditorPending();flushNativeSync();return src.value};
 window.mdPastePlain=function(text){
   if(typeof text!=='string'||!text)return;
   if(document.activeElement===src){
@@ -834,6 +929,9 @@ window.mdPastePlain=function(text){
   fromEditor();sync();
 };
 src.addEventListener('input',fromSource);
+src.addEventListener('mousedown',flushEditorPending,true);
+src.addEventListener('focus',flushEditorPending);
+window.addEventListener('blur',()=>{flushEditorPending();flushNativeSync()});
 // Scroll synchroon houden in gesplitste weergave
 function link(a,b){
   a.addEventListener('scroll',()=>{
@@ -850,8 +948,32 @@ link(pe,src);link(src,pe);
 // worden via een onzichtbare spiegel-div op dezelfde hoogte gezet als de
 // (ook zacht afgebroken) regels van de textarea.
 const srcGutter=$('#srcGutter'),srcLines=$('#srcLines'),srcHighlight=$('#srcHighlight');
-let srcMirror=null,gutterRaf=0;
+let srcMirror=null,gutterRaf=0,gutterTimer=0,srcPlainNotice=false;
+function srcOverlayPlain(){return src.value.length>SRC_PLAIN_CHARS}
+function srcOverlayDeferred(){return src.value.length>SRC_OVERLAY_DEBOUNCE_CHARS}
+function syncSrcOverlayClass(){
+  const plain=srcOverlayPlain();
+  document.documentElement.classList.toggle('plain-src',plain);
+  if(plain){
+    if(!srcPlainNotice&&!$('#ps').classList.contains('hide')){srcPlainNotice=true;toast('Grote documentmodus: regelnummers en highlighting staan uit')}
+    clearTimeout(gutterTimer);gutterTimer=0;
+    if(gutterRaf){cancelAnimationFrame(gutterRaf);gutterRaf=0}
+    document.documentElement.classList.remove('src-typing');
+  }else srcPlainNotice=false;
+}
 function scheduleSrcGutter(){
+  syncSrcOverlayClass();
+  if(!srcGutter||$('#ps').classList.contains('hide')||srcOverlayPlain())return;
+  if(srcOverlayDeferred()){
+    if(gutterRaf)return;
+    clearTimeout(gutterTimer);
+    gutterTimer=setTimeout(()=>{
+      gutterTimer=0;
+      if(!gutterRaf)gutterRaf=requestAnimationFrame(()=>{gutterRaf=0;updateSrcGutter()});
+    },160);
+    return;
+  }
+  if(gutterTimer){clearTimeout(gutterTimer);gutterTimer=0}
   if(gutterRaf)return;
   gutterRaf=requestAnimationFrame(()=>{gutterRaf=0;updateSrcGutter()});
 }
@@ -987,7 +1109,7 @@ function mdHighlight(md){
   return html;
 }
 function updateSrcGutter(){
-  if(!srcGutter||$('#ps').classList.contains('hide'))return;
+  if(!srcGutter||$('#ps').classList.contains('hide')||srcOverlayPlain())return;
   const w=src.clientWidth;
   if(!w)return;
   if(!srcMirror){
@@ -1021,6 +1143,7 @@ function updateSrcGutter(){
   hl.innerHTML=mdHighlight(src.value);
   hl.scrollTop=src.scrollTop;
   hl.scrollLeft=src.scrollLeft;
+  document.documentElement.classList.remove('src-typing');
 }
 src.addEventListener('scroll',()=>{
   srcGutter.scrollTop=src.scrollTop;
@@ -1102,6 +1225,7 @@ function jumpToOutline(i){
     src.focus();src.setSelectionRange(it.start,it.start);findScrollSource(it.start,true);
     return;
   }
+  ensureEditor();
   const heads=outlineHeads(),h=heads[i];
   if(mode==='split'){
     if(h)h.scrollIntoView({block:'start'});
@@ -1122,7 +1246,10 @@ window.mdOutline=()=>applyOutline(outline.classList.contains('hide'));
 bOutline.onclick=()=>applyOutline(outline.classList.contains('hide'));
 
 function setMode(m){
+  flushEditorPending();
   mode=m;
+  if(m==='source')cancelEditorRender();else ensureEditor();
+  document.documentElement.classList.remove('src-typing');
   $('#pe').classList.toggle('hide',m==='source');
   $('#ps').classList.toggle('hide',m==='wysiwyg');
   main.classList.toggle('split',m==='split');
@@ -1132,6 +1259,7 @@ function setMode(m){
   if(m!=='wysiwyg')scheduleSrcGutter();
   updateTableBar();
 }
+ed.addEventListener('focus',ensureEditor);
 $('#modes').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setMode(b.dataset.m)});
 
 function toast(t){const el=$('#toast');el.textContent=t;el.classList.add('show');setTimeout(()=>el.classList.remove('show'),1800)}
@@ -1297,6 +1425,8 @@ function editorFootnote(){
 }
 function insertAction(kind){
   if(docKind==='mmd'){toast('Niet beschikbaar in een Mermaid-diagram');return}
+  flushEditorPending();
+  if(!sourceTarget())ensureEditor();
   if(kind==='frontmatter'){insertFrontMatter();return}
   if(kind==='diagram'){openDiagramDialog();return}
   if(kind==='image'){openImageDialog();return}
@@ -1531,7 +1661,7 @@ function fmTemplate(){
 }
 function insertFrontMatter(){
   if(docKind==='mmd'){toast('Front matter is alleen voor Markdown-documenten');return}
-  if(mode==='source'){
+  if(sourceTarget()){
     const m=FM_RE.exec(src.value);
     if(m){src.focus();src.setSelectionRange(0,m[0].length);toast('Het document heeft al front matter');return}
     const t='---\n'+fmTemplate()+'\n---\n\n';
@@ -1559,6 +1689,7 @@ function fillMmdKinds(){
 }
 function openDiagramDialog(){
   if(docKind==='mmd')return;
+  flushEditorPending();
   diagramSourceTarget=sourceTarget();
   saveSel();srcSel={a:src.selectionStart,b:src.selectionEnd};
   fillMmdKinds();
@@ -2507,6 +2638,8 @@ async function diagramSvg(source){
 // Het diagram wordt voor de PDF met echte SVG-tekst en zonder filters getekend en
 // linksboven op maat gezet (klasse pdfmode), zodat de PDF uit vectoren en tekst bestaat.
 async function exportDiagramPdf(){
+  flushEditorPending();
+  if(mode!=='source')ensureEditor();
   const block=ed.querySelector('.mmd');
   if(!block){toast('Geen diagram om te exporteren');return}
   if(!(bridgeReady&&window.webkit&&webkit.messageHandlers&&webkit.messageHandlers.export)){toast('PDF-export werkt alleen in de app');return}
@@ -2551,13 +2684,33 @@ function pdfPageBreaks(width,height){
   const base=ed.getBoundingClientRect().top;
   const breaks=[0];
   let pageStart=0;
+  const addBreak=y=>{if(y>breaks[breaks.length-1]+0.5){breaks.push(y);pageStart=y}};
   ed.querySelectorAll(':scope > *').forEach(el=>{
     const r=el.getBoundingClientRect();
     if(!r.height)return;
     const top=Math.max(0,r.top-base),bottom=Math.max(0,r.bottom-base);
     if(bottom-pageStart<=pagePx)return;
-    if(top>pageStart+pagePx*0.25){breaks.push(top);pageStart=top}
-    // Blok hoger dan een pagina (bijv. een lange tabel of codeblok): toch opsplitsen
+    if(top>pageStart+pagePx*0.25&&top>breaks[breaks.length-1]+0.5){breaks.push(top);pageStart=top}
+    if(el.tagName==='TABLE'){
+      let firstBody=true;
+      const headTop=el.tHead&&el.tHead.rows.length?Math.max(0,el.tHead.rows[0].getBoundingClientRect().top-base):0;
+      for(const row of el.rows){
+        const isHead=row.parentElement===el.tHead;
+        const rr=row.getBoundingClientRect();
+        const rt=Math.max(0,rr.top-base),rb=Math.max(0,rr.bottom-base);
+        if(rb<=pageStart+pagePx+0.5){if(!isHead)firstBody=false;continue}
+        let cut=rt;
+        if(firstBody&&el.tHead&&el.tHead.rows.length&&pageStart<headTop-0.5)cut=headTop;
+        if(cut>pageStart+0.5)addBreak(cut);
+        while(rb-pageStart>pagePx+0.5){
+          pageStart+=pagePx;
+          if(pageStart>breaks[breaks.length-1]+0.5)breaks.push(pageStart);
+        }
+        if(!isHead)firstBody=false;
+      }
+      return;
+    }
+    // Blok hoger dan een pagina (bijv. een lang codeblok): toch opsplitsen
     while(bottom-pageStart>pagePx){pageStart+=pagePx;breaks.push(pageStart)}
   });
   if(breaks[breaks.length-1]<height-0.5)breaks.push(height);else breaks[breaks.length-1]=height;
@@ -2567,6 +2720,8 @@ function pdfPageBreaks(width,height){
 // inhoud en knipt die in A4-pagina's op de hier berekende breekpunten.
 async function exportDocumentPdf(){
   if(!(bridgeReady&&window.webkit&&webkit.messageHandlers&&webkit.messageHandlers.export)){toast('PDF-export werkt alleen in de app');return}
+  flushEditorPending();
+  if(mode!=='source')ensureEditor();
   const prevMode=mode;
   if(mode==='source')setMode('wysiwyg');
   const prevTheme=document.documentElement.dataset.theme;
@@ -2592,6 +2747,7 @@ async function exportDocumentPdf(){
   webkit.messageHandlers.export.postMessage({kind:'docpdf',filename:docName('.pdf'),width:width,height:height,breaks:breaks});
 }
 async function exportDoc(kind){
+  flushEditorPending();
   if(kind==='word')deliverFile(docName('.docx'),'application/vnd.openxmlformats-officedocument.wordprocessingml.document',await docxBytes(src.value),true);
   else if(kind==='svg'){
     if(docKind!=='mmd'){toast('SVG-export is alleen voor een los .mmd-bestand');return}
@@ -2672,6 +2828,7 @@ function findInSource(q){
 function findCollect(){
   const q=findInput.value;
   if(!q){findClear();findCount.textContent='';return 0}
+  if(mode!=='source')ensureEditor();
   findRanges=mode==='source'?findInSource(q):findInEditor(q);
   if(!findRanges.length){findClear();findCount.textContent='geen resultaten';return 0}
   return findRanges.length;
