@@ -20,6 +20,7 @@ Het script bouwt een universal app (Apple Silicon + Intel), maakt het icoon en o
 - In-/uitzoomen van de tekst met Cmd+= en Cmd+-, terug naar 100% met Cmd+0 (ook in het Weergave-menu); de gekozen grootte wordt onthouden
 - Knop in de werkbalk die de breedte in drie standen zet: standaard leesbreedte, volledige schermbreedte en halverwege daartussen; de keuze wordt onthouden
 - Ongedaan maken/opnieuw in het Wijzig-menu met Cmd+Z en Shift+Cmd+Z, plus de knoppen in de werkbalk
+- Help-menu met ingebouwde Nederlandstalige hulp (Cmd+? of Help > MDEdit Help)
 - Werkt volledig offline (marked, turndown en mermaid zijn meegeleverd)
 
 ## Diagrammen (Mermaid)
@@ -41,7 +42,10 @@ Cmd+F opent de zoekbalk onder de werkbalk. Alle treffers worden in de editor gem
 Met de knop **Vervangen** (of Shift+Cmd+F) klap je een vervangveld open voor de huidige treffer (Enter) of alle treffers tegelijk (Shift+Cmd+Enter). Dit werkt in de editor, de gesplitste weergave en de Markdown-bron.
 
 ## Documentoverzicht
-De knop **Documentoverzicht** in de werkbalk toont een zijbalk met alle koppen van het document. Klikken op een kop springt naar de bijbehorende plek in de huidige weergave (editor, gesplitst of Markdown-bron). De stand van de knop wordt onthouden. Koppen in codeblokken en front matter tellen niet mee.
+De knop **Documentoverzicht** in de werkbalk, of **Documentoverzicht** in het Weergave-menu (Cmd+Option+O), toont een zijbalk met alle koppen van het document. Klikken op een kop springt naar de bijbehorende plek in de huidige weergave (editor, gesplitst of Markdown-bron) en zet de kop bovenaan. De stand van de knop wordt onthouden. Koppen in codeblokken en front matter tellen niet mee.
+
+## Invoegen-menu
+Het menu **Invoegen** bevat opdrachten voor een link (Cmd+K), afbeelding, tabel, diagram, voetnoot, front matter (Cmd+Option+F), kop 1 t/m 6, citaat, codeblok, inline code, opsomming, genummerde lijst, takenlijst en horizontale lijn. Ze werken in de editor, de gesplitste weergave en de Markdown-bron.
 
 ## Tabellen
 Zodra de cursor in een tabelcel staat, verschijnt een tabelbalk met **Rij +**, **Rij −**, **Kolom +**, **Kolom −** en een keuze voor de kolomuitlijning (links, midden, rechts). De koprij kan niet worden verwijderd en een tabel houdt altijd minstens één rij en één kolom. De uitlijning wordt als GFM-notatie (`:---`, `:---:`, `---:`) in de Markdown-bron opgeslagen en bij het openen weer toegepast.

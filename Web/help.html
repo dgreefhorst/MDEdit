@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MDEdit Help</title>
+<style>
+:root{--bg:#f6f5f1;--surface:#fff;--ink:#1f2328;--muted:#6b7280;--line:#dcdad2;--accent:#1d5fd0;--code:#f0eee8;color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#17181a;--surface:#1f2123;--ink:#e6e6e3;--muted:#9a9a96;--line:#34363a;--accent:#6ea2ff;--code:#2a2c30;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:860px;margin:0 auto;padding:32px 28px 60px}
+h1{margin:0 0 6px;font-size:2em;line-height:1.2}
+h2{margin:2em 0 .6em;padding-bottom:.25em;border-bottom:1px solid var(--line);font-size:1.3em;line-height:1.3}
+h3{margin:1.4em 0 .4em;font-size:1.05em}
+p{margin:.6em 0}
+.lead{margin:0 0 1.4em;color:var(--muted);font-size:1.05em}
+.card{margin:1em 0;padding:12px 16px;border:1px solid var(--line);border-radius:8px;background:var(--surface)}
+ul,ol{margin:.5em 0;padding-left:1.5em}
+li{margin:.25em 0}
+kbd{display:inline-block;padding:1px 6px;border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;background:var(--surface);font:12px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+code{padding:.15em .35em;border-radius:4px;background:var(--code);font:.9em ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+table{width:100%;margin:1em 0;border-collapse:collapse;font-size:14px}
+th,td{padding:7px 10px;border:1px solid var(--line);text-align:left;vertical-align:top}
+th{background:var(--surface);font-weight:650}
+td:first-child{white-space:nowrap}
+a{color:var(--accent)}
+.up{display:inline-block;margin-top:1.6em;font-size:13px}
+</style>
+</head>
+<body>
+<main id="top">
+<h1>MDEdit Help</h1>
+<p class="lead">MDEdit is een document-editor voor Markdown en Mermaid-diagrammen, met een WYSIWYG-editor, een gesplitste weergave en een Markdown-bronweergave.</p>
+
+<h2 id="weergaven">Weergaven</h2>
+<p>Je wisselt van weergave via de knoppen in de werkbalk of via het menu <b>Weergave</b>:</p>
+<table>
+<tr><th>Weergave</th><th>Sneltoets</th><th>Wat je ziet</th></tr>
+<tr><td>Editor</td><td><kbd>⌥⌘1</kbd></td><td>De opgemaakte tekst, direct WYSIWYG te bewerken.</td></tr>
+<tr><td>Gesplitst</td><td><kbd>⌥⌘2</kbd></td><td>Editor en Markdown-bron naast elkaar; de posities lopen synchroon mee.</td></tr>
+<tr><td>Markdown-bron</td><td><kbd>⌥⌘3</kbd></td><td>De ruwe Markdown met regelnummers en syntaxkleuring.</td></tr>
+</table>
+<p>De tekst vergroot of verkleind je met <kbd>⌘=</kbd> en <kbd>⌘-</kbd>; terug naar 100% met <kbd>⌘0</kbd>. Met de breedteknop in de werkbalk schakel je tussen standaard leesbreedte, halve breedte en volledige schermbreedte.</p>
+
+<h2 id="documentoverzicht">Documentoverzicht</h2>
+<p>Via de knop <b>Documentoverzicht</b> in de werkbalk of via <b>Weergave &rsaquo; Documentoverzicht</b> (<kbd>⌥⌘O</kbd>) open je een zijbalk met alle koppen van het document. Klikken op een kop springt in de huidige weergave naar dat stuk tekst en zet de kop bovenaan. Koppen in codeblokken en front matter tellen niet mee.</p>
+
+<h2 id="invoegen">Invoegen</h2>
+<p>Het menu <b>Invoegen</b> werkt in alle weergaven:</p>
+<table>
+<tr><th>Opdracht</th><th>Wat er gebeurt</th></tr>
+<tr><td>Link… (<kbd>⌘K</kbd>)</td><td>Maakt een link van de selectie of voegt een link op de cursor in.</td></tr>
+<tr><td>Afbeelding…</td><td>Voegt een afbeelding in via een URL of een lokaal bestand. Klik op een afbeelding in de editor om deze later te bewerken.</td></tr>
+<tr><td>Tabel…</td><td>Vraagt om het aantal rijen en kolommen en voegt een tabel in. Staat de cursor in een cel, dan verschijnt een tabelbalk met rij- en kolomknoppen en uitlijning.</td></tr>
+<tr><td>Diagram…</td><td>Kiest een Mermaid-type, laat het sjabloon aanpassen en zet het diagram in het document.</td></tr>
+<tr><td>Voetnoot</td><td>Voegt een voetnootverwijzing op de cursor in en zet de bijbehorende definitie onderaan het document.</td></tr>
+<tr><td>Front matter invoegen (<kbd>⌥⌘F</kbd>)</td><td>Zet een YAML-front-matterblok bovenaan het document. Klik op het blok om het te bewerken.</td></tr>
+<tr><td>Kop</td><td>Submenu met Kop 1 tot en met Kop 6 voor de huidige regel of selectie.</td></tr>
+<tr><td>Citaat</td><td>Maakt de huidige alinea een blokcitaat.</td></tr>
+<tr><td>Codeblok</td><td>Maakt een codeblok (of wikkelt de selectie in een codeblok in de bronweergave).</td></tr>
+<tr><td>Inline code</td><td>Zet de selectie tussen backticks of voegt inline code in.</td></tr>
+<tr><td>Opsomming / Genummerde lijst / Takenlijst</td><td>Maakt een lijst met opsommingstekens, nummers of selectievakjes.</td></tr>
+<tr><td>Horizontale lijn</td><td>Voegt een scheidingslijn in.</td></tr>
+</table>
+
+<h2 id="typensneltoetsen">Snel typen in de editor</h2>
+<p>Aan het begin van een alinea kun je Markdown-sneltoetsen typen en daarna op <kbd>Spatie</kbd> drukken:</p>
+<ul>
+<li><code># </code> tot en met <code>###### </code> voor een kop.</li>
+<li><code>- </code> of <code>* </code> voor een opsomming; <code>1. </code> voor een genummerde lijst.</li>
+<li><code>&gt; </code> voor een citaat; <code>[] </code> voor een taak.</li>
+<li><code>---</code> voor een horizontale lijn; <code>```</code> voor een codeblok.</li>
+</ul>
+
+<h2 id="zoeken">Zoeken en vervangen</h2>
+<ul>
+<li><kbd>⌘F</kbd> opent de zoekbalk; alle treffers worden gemarkeerd en de huidige treffer springt in beeld.</li>
+<li><kbd>⌘G</kbd> en <kbd>⇧⌘G</kbd> gaan naar de volgende of vorige treffer.</li>
+<li><kbd>⇧⌘F</kbd> opent het vervangenveld. <kbd>Enter</kbd> vervangt de huidige treffer, <kbd>⇧⌘Enter</kbd> vervangt alle treffers.</li>
+<li><kbd>Esc</kbd> sluit de zoekbalk. Zoeken is niet hoofdlettergevoelig.</li>
+</ul>
+
+<h2 id="ongedaan">Ongedaan maken en opnieuw</h2>
+<p>De editor houdt een eigen geschiedenis bij van de Markdown-bron: <kbd>⌘Z</kbd> maakt ongedaan, <kbd>⇧⌘Z</kbd> of <kbd>⌘Y</kbd> doet opnieuw. De knoppen ↶ en ↷ in de werkbalk doen hetzelfde.</p>
+
+<h2 id="voetnoten">Voetnoten</h2>
+<p>Een voetnootverwijzing schrijf je als <code>[^1]</code> met een definitie als <code>[^1]: tekst</code>. Verwijzingen verschijnen als superscript; klik erop om naar de noot te springen. De notenlijst staat onderaan het document; klik erop om de definities aan te passen. Ingesprongen regels onder een definitie horen bij die noot.</p>
+
+<h2 id="diagrammen">Mermaid-diagrammen</h2>
+<ul>
+<li>Een <code>```mermaid</code>-blok in een Markdown-document wordt direct als diagram getekend.</li>
+<li>Klik op een diagram om het te vergroten (zoomen en slepen); gebruik <b>Bron bewerken</b> of Option-klik om de Mermaid-bron aan te passen.</li>
+<li>In het venster <b>Mermaid-bron</b> staan regelnummers en een foutmelding met regelnummer; met <b>Cheatsheet</b> open je een snelreferentie voor het diagramtype.</li>
+<li>Een los <code>.mmd</code>-bestand opent als diagram met de bron in de Markdown-weergave; opslaan schrijft de ruwe Mermaid-bron terug.</li>
+</ul>
+
+<h2 id="exporteren">Exporteren</h2>
+<ul>
+<li><b>HTML</b> exporteert het document als zelfstandige webpagina.</li>
+<li><b>Word</b> exporteert naar een echt <code>.docx</code>-bestand met opmaak, koppen, lijsten, tabellen, links en ingebedde afbeeldingen.</li>
+<li><b>PDF</b> exporteert een Markdown-document als A4-pdf met paginering.</li>
+<li>Bij een los <code>.mmd</code>-bestand exporteert de knop <b>SVG</b> het diagram als vector-SVG en <b>PDF</b> als vector-pdf.</li>
+</ul>
+
+<h2 id="bestanden">Bestanden en overig</h2>
+<ul>
+<li>Opslaan: <kbd>⌘S</kbd>; opslaan als nieuw bestand: <kbd>⇧⌘S</kbd>. Wijzigingen worden in het document bijgehouden met automatisch opslaan en versiegeschiedenis.</li>
+<li>Plakken zonder opmaak: <kbd>⇧⌘V</kbd>.</li>
+<li>Met de themaknop in de werkbalk wissel je tussen licht en donker.</li>
+<li>MDEdit werkt volledig offline; marked, turndown en mermaid zijn meegeleverd.</li>
+</ul>
+
+<a class="up" href="#top">↑ Terug naar boven</a>
+</main>
+</body>
+</html>

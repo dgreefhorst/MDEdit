@@ -271,7 +271,7 @@ html.wide-half #editor{max-width:calc((820px + 100%) / 2)}
     <button data-m="source" class="ic" title="Markdown-bron" aria-label="Markdown-bron"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 8-4 4 4 4"/><path d="m15 8 4 4-4 4"/></svg></button>
   </div>
   <span class="sep"></span>
-  <button id="bExpHtml" class="ic" title="Exporteren naar HTML" aria-label="Exporteren naar HTML"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 8-4 4 4 4"/><path d="m15 8 4 4-4 4"/></svg></button>
+  <button id="bExpHtml" class="ic" title="Exporteren naar HTML" aria-label="Exporteren naar HTML"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18"/><path d="M7 6.5h.01"/><path d="M10 6.5h.01"/></svg></button>
   <button id="bExpWord" class="ic" title="Exporteren naar MS Word" aria-label="Exporteren naar MS Word"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 5l3 14 4-9 4 9 3-14"/></svg></button>
   <button id="bExpPdf" class="ic" title="Het document als PDF exporteren" aria-label="Exporteren naar PDF"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9Z"/><path d="M14 3v6h6"/><path d="M8 13h8"/><path d="M8 17h5"/></svg></button>
   <button id="bExpSvg" class="ic hide" title="Het diagram als SVG exporteren" aria-label="Exporteren naar SVG"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg></button>
@@ -814,7 +814,7 @@ function histRedoStep(){
   histRestore();updateHistButtons();
 }
 window.mdUndo=action=>{action==='redo'?histRedoStep():histUndoStep()};
-window.mdInsertFrontMatter=insertFrontMatter;
+window.mdInsert=insertAction;
 window.mdPastePlain=function(text){
   if(typeof text!=='string'||!text)return;
   if(document.activeElement===src){
@@ -1076,20 +1076,40 @@ function scheduleOutline(){
   clearTimeout(outlineTimer);
   outlineTimer=setTimeout(buildOutline,180);
 }
+function outlineHeads(){
+  const heads=[...ed.querySelectorAll('h1,h2,h3,h4,h5,h6')],used=new Set();
+  const norm=s=>String(s||'').replace(/\s+/g,' ').trim();
+  return outlineItems.map(it=>{
+    const tag='H'+it.level,want=norm(it.text);
+    let idx=heads.findIndex((h,i)=>!used.has(i)&&h.tagName===tag&&norm(h.textContent)===want);
+    if(idx<0)idx=heads.findIndex((h,i)=>!used.has(i)&&h.tagName===tag);
+    if(idx<0)return null;
+    used.add(idx);return heads[idx];
+  });
+}
+function focusEditorHeading(h){
+  if(!h)return;
+  ed.focus();
+  try{
+    const r=document.createRange();r.setStart(h,0);r.collapse(true);
+    const s=getSelection();s.removeAllRanges();s.addRange(r);
+  }catch(e){}
+  h.scrollIntoView({block:'start'});
+}
 function jumpToOutline(i){
   const it=outlineItems[i];if(!it)return;
-  const heads=[...ed.querySelectorAll('h1,h2,h3,h4,h5,h6')];
   if(mode==='source'){
-    src.focus();src.setSelectionRange(it.start,it.start);findScrollSource(it.start);
+    src.focus();src.setSelectionRange(it.start,it.start);findScrollSource(it.start,true);
     return;
   }
+  const heads=outlineHeads(),h=heads[i];
   if(mode==='split'){
-    const h=heads[i];if(h)h.scrollIntoView({block:'start'});
-    src.setSelectionRange(it.start,it.start);findScrollSource(it.start);
+    if(h)h.scrollIntoView({block:'start'});
+    src.setSelectionRange(it.start,it.start);findScrollSource(it.start,true);
     if(document.activeElement===src)src.focus();
     return;
   }
-  const h=heads[i];if(h){h.scrollIntoView({block:'start'});ed.focus()}
+  focusEditorHeading(h);
 }
 function applyOutline(on){
   outline.classList.toggle('hide',!on);
@@ -1098,6 +1118,7 @@ function applyOutline(on){
   try{localStorage.setItem('md-editor-outline',on?'1':'0')}catch(e){}
   if(on)buildOutline();
 }
+window.mdOutline=()=>applyOutline(outline.classList.contains('hide'));
 bOutline.onclick=()=>applyOutline(outline.classList.contains('hide'));
 
 function setMode(m){
@@ -1160,12 +1181,165 @@ function action(c){
     default:exec(c);
   }
 }
+function sourceTarget(){return mode==='source'||(mode==='split'&&document.activeElement===src)}
+function srcPrefix(prefix){
+  src.focus();
+  const v=src.value,a=src.selectionStart,b=src.selectionEnd;
+  const start=a===0?0:v.lastIndexOf('\n',a-1)+1;
+  let end=v.indexOf('\n',b);if(end<0)end=v.length;
+  if(b>a&&v[b-1]==='\n')end=b-1;
+  const lines=v.slice(start,end).split('\n');
+  const out=lines.map((l,i)=>(typeof prefix==='function'?prefix(i):prefix)+l).join('\n');
+  src.setRangeText(out,start,end,'end');
+  src.dispatchEvent(new Event('input',{bubbles:true}));
+}
+function srcCodeBlock(){
+  src.focus();
+  const v=src.value,a=src.selectionStart,b=src.selectionEnd,sel=v.slice(a,b);
+  const before=a>0&&v[a-1]!=='\n'?'\n':'';
+  const after=b<v.length&&v[b]!=='\n'?'\n':'';
+  src.setRangeText(before+'```\n'+sel+'\n```'+after,a,b,'end');
+  src.dispatchEvent(new Event('input',{bubbles:true}));
+  if(!sel)src.setSelectionRange(a+before.length+4,a+before.length+4);
+}
+function srcHorizontalRule(){
+  src.focus();
+  const v=src.value,a=src.selectionStart,b=src.selectionEnd;
+  const before=a>0&&v[a-1]!=='\n'?'\n':'';
+  const after=b<v.length&&v[b]!=='\n'?'\n':'';
+  src.setRangeText(before+'---'+after,a,b,'end');
+  src.dispatchEvent(new Event('input',{bubbles:true}));
+}
+function srcLink(){
+  const a=src.selectionStart,b=src.selectionEnd,sel=src.value.slice(a,b);
+  const u=prompt('URL van de link:','https://');
+  if(u===null)return;
+  const url=u.trim();if(!url)return;
+  src.focus();
+  src.setRangeText('['+(sel||url)+']('+url+')',a,b,'end');
+  src.dispatchEvent(new Event('input',{bubbles:true}));
+}
+function srcTable(){
+  const r=parseInt(prompt('Aantal rijen (excl. kop):','2'),10),k=parseInt(prompt('Aantal kolommen:','3'),10);
+  if(!(r>0&&k>0))return;
+  const head=Array.from({length:k},(_,i)=>'Kop '+(i+1)).join(' | ');
+  const sep=Array.from({length:k},()=>'---').join(' | ');
+  const rows=Array.from({length:r},()=>'| '+Array.from({length:k},()=>'').join(' | ')+' |').join('\n');
+  const md='| '+head+' |\n| '+sep+' |'+(rows?'\n'+rows:'')+'\n';
+  src.focus();
+  const v=src.value,a=src.selectionStart,b=src.selectionEnd;
+  let lead='';
+  if(a>0){
+    if(v[a-1]!=='\n')lead='\n\n';
+    else if(a>1&&v[a-2]!=='\n')lead='\n';
+  }
+  const trail=b<v.length?(v[b]==='\n'?'\n':'\n\n'):'\n';
+  src.setRangeText(lead+md+trail,a,b,'end');
+  src.dispatchEvent(new Event('input',{bubbles:true}));
+}
+function srcInlineCode(){
+  src.focus();
+  const v=src.value,a=src.selectionStart,b=src.selectionEnd,sel=v.slice(a,b);
+  let n=1;while(sel.includes('`'.repeat(n)))n++;
+  const fence='`'.repeat(n);
+  const pad=sel&&(sel.startsWith('`')||sel.endsWith('`'))?' ':'';
+  src.setRangeText(pad+fence+(sel||'code')+fence+pad,a,b,'end');
+  src.dispatchEvent(new Event('input',{bubbles:true}));
+}
+function srcHeading(level){
+  src.focus();
+  const v=src.value,a=src.selectionStart,b=src.selectionEnd;
+  const start=a===0?0:v.lastIndexOf('\n',a-1)+1;
+  let end=v.indexOf('\n',b);if(end<0)end=v.length;
+  if(b>a&&v[b-1]==='\n')end=b-1;
+  const lines=v.slice(start,end).split('\n').map(l=>l.replace(/^\s{0,3}#{1,6}[ \t]+/,''));
+  const out=lines.map(l=>'#'.repeat(level)+' '+l).join('\n');
+  src.setRangeText(out,start,end,'end');
+  src.dispatchEvent(new Event('input',{bubbles:true}));
+}
+function nextFootnoteLabel(md){
+  const used=new Set();
+  for(const m of String(md||'').matchAll(/\[\^([^\]\s]+)\]/g))used.add(m[1].trim().toLowerCase());
+  let n=1;while(used.has(String(n)))n++;
+  return String(n);
+}
+function footnoteDefinition(label,text){
+  return '[^'+label+']: '+(String(text||'').trim()||'Voetnoottekst');
+}
+function footnoteAppendSep(md){
+  if(!md)return '';
+  if(/\n\s*\n$/.test(md))return '';
+  if(/\n$/.test(md))return '\n';
+  return '\n\n';
+}
+function srcFootnote(){
+  const v=src.value,a=src.selectionStart,b=src.selectionEnd;
+  const label=nextFootnoteLabel(v);
+  const text=prompt('Tekst van de voetnoot:','');
+  if(text===null)return;
+  const ref='[^'+label+']';
+  src.focus();
+  src.setRangeText(ref,a,b,'end');
+  const base=src.value;
+  const def=footnoteDefinition(label,text);
+  src.setRangeText(footnoteAppendSep(base)+def+'\n',base.length,base.length,'end');
+  src.dispatchEvent(new Event('input',{bubbles:true}));
+  src.setSelectionRange(a+ref.length,a+ref.length);
+}
+function editorFootnote(){
+  const label=nextFootnoteLabel(src.value);
+  const text=prompt('Tekst van de voetnoot:','');
+  if(text===null)return;
+  insertHTML('<sup class="fn-ref" data-fn="'+escAttr(label)+'">['+label+']</sup>');
+  const md=src.value+footnoteAppendSep(src.value)+footnoteDefinition(label,text)+'\n';
+  src.value=md;
+  fromSource();
+}
+function insertAction(kind){
+  if(docKind==='mmd'){toast('Niet beschikbaar in een Mermaid-diagram');return}
+  if(kind==='frontmatter'){insertFrontMatter();return}
+  if(kind==='diagram'){openDiagramDialog();return}
+  if(kind==='image'){openImageDialog();return}
+  if(kind==='footnote'){sourceTarget()?srcFootnote():editorFootnote();return}
+  if(/^h[1-6]$/.test(kind)){
+    if(sourceTarget())srcHeading(+kind[1]);
+    else exec('formatBlock',kind);
+    return;
+  }
+  if(kind==='code'){
+    if(sourceTarget())srcInlineCode();
+    else action('code');
+    return;
+  }
+  if(sourceTarget()){
+    switch(kind){
+      case 'link':srcLink();return;
+      case 'table':srcTable();return;
+      case 'quote':srcPrefix('> ');return;
+      case 'codeblock':srcCodeBlock();return;
+      case 'ul':srcPrefix('- ');return;
+      case 'ol':srcPrefix(i=>(i+1)+'. ');return;
+      case 'task':srcPrefix('- [ ] ');return;
+      case 'hr':srcHorizontalRule();return;
+    }
+  }
+  switch(kind){
+    case 'link':action('link');break;
+    case 'table':action('table');break;
+    case 'quote':action('quote');break;
+    case 'codeblock':action('codeblock');break;
+    case 'ul':action('insertUnorderedList');break;
+    case 'ol':action('insertOrderedList');break;
+    case 'task':action('task');break;
+    case 'hr':action('insertHorizontalRule');break;
+  }
+}
 $('#tb').addEventListener('mousedown',e=>{if(e.target.closest('button'))e.preventDefault()});
 $('#tb').addEventListener('click',e=>{const b=e.target.closest('button');if(b&&b.dataset.c)action(b.dataset.c)});
 $('#blk').addEventListener('change',e=>{const v=e.target.value;exec('formatBlock',v==='p'?'p':v);});
 
 // Afbeelding invoegen: via URL of via een lokaal bestand
-let savedRange=null;
+let savedRange=null,imgSourceTarget=false,imgSrcSel={a:0,b:0};
 function saveSel(){const s=getSelection();savedRange=(s&&s.rangeCount&&s.anchorNode&&ed.contains(s.anchorNode))?s.getRangeAt(0).cloneRange():null}
 function restoreSel(){
   const s=getSelection();s.removeAllRanges();
@@ -1176,6 +1350,12 @@ function insertImage(src,alt){
   ed.focus();restoreSel();
   document.execCommand('insertHTML',false,'<img src="'+esc(src)+'" alt="'+esc(alt)+'">');
   resolveImages(ed);fromEditor();sync();
+}
+function insertImageInSource(u,alt){
+  const v=src.value,a=Math.min(imgSrcSel.a,v.length),b=Math.min(imgSrcSel.b,v.length);
+  src.focus();
+  src.setRangeText('!['+alt+']('+u+')',a,b,'end');
+  src.dispatchEvent(new Event('input',{bubbles:true}));
 }
 const imgDlg=$('#imgDlg');
 let editingImg=null;
@@ -1202,6 +1382,8 @@ function nativePickImage(){
 window.__imagePickResult=function(id,p){const f=pickWait[id];if(f){delete pickWait[id];f(typeof p==='string'&&p?p:null)}};
 function openImageDialog(img){
   editingImg=img||null;
+  imgSourceTarget=!img&&sourceTarget();
+  if(imgSourceTarget)imgSrcSel={a:src.selectionStart,b:src.selectionEnd};
   $('#imgTitle').textContent=img?'Afbeelding bewerken':'Afbeelding invoegen';
   $('#imgOk').textContent=img?'Bijwerken':'Invoegen';
   $('#imgUrl').value=img?(img.getAttribute('data-md-src')||img.getAttribute('src')||''):'';
@@ -1225,7 +1407,7 @@ $('#imgOk').onclick=()=>{
     img.setAttribute('alt',a);
     resolveImg(img);
     fromEditor();sync();
-  }else insertImage(u,a);
+  }else if(imgSourceTarget)insertImageInSource(u,a);else insertImage(u,a);
 };
 $('#imgPick').onclick=async()=>{
   const h=bridgeReady&&window.webkit&&webkit.messageHandlers&&webkit.messageHandlers.imagepick;
@@ -1248,6 +1430,7 @@ $('#imgFile').addEventListener('change',e=>{
     const u=String(r.result);
     closeImageDialog();
     if(img){img.removeAttribute('data-md-src');img.setAttribute('src',u);img.setAttribute('alt',alt);fromEditor();sync();}
+    else if(imgSourceTarget)insertImageInSource(u,alt);
     else insertImage(u,alt);
   };
   r.onerror=()=>toast('Bestand lezen mislukt');
@@ -1368,7 +1551,7 @@ function insertFrontMatter(){
 
 // Diagram invoegen: kies een type, pas het sjabloon aan en zet het in het document.
 const mmdDlg=$('#mmdDlg');
-let srcSel={a:0,b:0};
+let srcSel={a:0,b:0},diagramSourceTarget=false;
 function fillMmdKinds(){
   const sel=$('#mmdKind');
   if(sel.options.length)return;
@@ -1376,6 +1559,7 @@ function fillMmdKinds(){
 }
 function openDiagramDialog(){
   if(docKind==='mmd')return;
+  diagramSourceTarget=sourceTarget();
   saveSel();srcSel={a:src.selectionStart,b:src.selectionEnd};
   fillMmdKinds();
   const sel=$('#mmdKind');
@@ -1390,9 +1574,12 @@ function insertDiagram(){
   const v=$('#mmdTpl').value.replace(/\s+$/,'');
   if(!v.trim()){toast('Het sjabloon is leeg');return}
   closeDiagramDialog();
-  if(mode==='source'){
-    const fence='```mermaid\n'+v+'\n```\n';
+  if(diagramSourceTarget){
     const a=Math.min(srcSel.a,src.value.length),b=Math.min(srcSel.b,src.value.length);
+    const v0=src.value;
+    const before=a>0&&v0[a-1]!=='\n'?'\n':'';
+    const after=b<v0.length&&v0[b]!=='\n'?'\n':'';
+    const fence=before+'```mermaid\n'+v+'\n```\n'+after;
     src.focus();
     src.setRangeText(fence,a,Math.max(a,b),'end');
     src.dispatchEvent(new Event('input',{bubbles:true}));
@@ -2497,7 +2684,7 @@ function findPaint(){
   if(findRanges[findCur])CSS.highlights.set('md-find-current',new Highlight(findRanges[findCur]));
 }
 // Scrollpositie van een tekenpositie in de textarea benaderen via een spiegel-div
-function findScrollSource(pos){
+function findScrollSource(pos,alignTop){
   const cs=getComputedStyle(src),mirror=document.createElement('div');
   mirror.style.cssText='position:absolute;left:-9999px;top:0;visibility:hidden;white-space:pre-wrap;overflow-wrap:break-word;box-sizing:border-box;font:'+cs.font+';padding:'+cs.padding+';width:'+src.clientWidth+'px';
   mirror.textContent=src.value.slice(0,pos);
@@ -2505,7 +2692,8 @@ function findScrollSource(pos){
   document.body.appendChild(mirror);
   const y=mark.offsetTop;
   mirror.remove();
-  src.scrollTop=Math.max(0,y-src.clientHeight/3);
+  if(alignTop)src.scrollTop=Math.max(0,y-(parseFloat(cs.paddingTop)||0));
+  else src.scrollTop=Math.max(0,y-src.clientHeight/3);
 }
 function findShow(focusSource){
   const total=findRanges.length;

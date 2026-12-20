@@ -154,6 +154,7 @@ struct EditorView: NSViewRepresentable {
         var zoomObserver: NSObjectProtocol?
         var saveObserver: NSObjectProtocol?
         var saveAsObserver: NSObjectProtocol?
+        var outlineObserver: NSObjectProtocol?
         var lastOpen = Date.distantPast
         private static var launchDocumentTaken = false
         private let isLaunchDocument: Bool
@@ -200,11 +201,12 @@ struct EditorView: NSViewRepresentable {
                                         completionHandler: nil)
             }
             insertObserver = NotificationCenter.default.addObserver(
-                forName: .mdInsertFrontMatter, object: nil, queue: .main
-            ) { [weak self] _ in
+                forName: .mdInsert, object: nil, queue: .main
+            ) { [weak self] note in
                 guard let self = self, let web = self.web,
                       web.window?.isKeyWindow == true else { return }
-                web.evaluateJavaScript("window.mdInsertFrontMatter && window.mdInsertFrontMatter()", completionHandler: nil)
+                let kind = note.object as? String ?? ""
+                web.evaluateJavaScript("window.mdInsert && window.mdInsert('\(kind)')", completionHandler: nil)
             }
             zoomObserver = NotificationCenter.default.addObserver(
                 forName: .mdZoom, object: nil, queue: .main
@@ -228,6 +230,13 @@ struct EditorView: NSViewRepresentable {
                       web.window?.isKeyWindow == true else { return }
                 self.saveAsCurrentDocument()
             }
+            outlineObserver = NotificationCenter.default.addObserver(
+                forName: .mdOutline, object: nil, queue: .main
+            ) { [weak self] _ in
+                guard let self = self, let web = self.web,
+                      web.window?.isKeyWindow == true else { return }
+                web.evaluateJavaScript("window.mdOutline && window.mdOutline()", completionHandler: nil)
+            }
         }
 
         deinit {
@@ -239,6 +248,7 @@ struct EditorView: NSViewRepresentable {
             if let observer = zoomObserver { NotificationCenter.default.removeObserver(observer) }
             if let observer = saveObserver { NotificationCenter.default.removeObserver(observer) }
             if let observer = saveAsObserver { NotificationCenter.default.removeObserver(observer) }
+            if let observer = outlineObserver { NotificationCenter.default.removeObserver(observer) }
         }
 
         // Het document in dit venster is leidend: na het wisselen van document

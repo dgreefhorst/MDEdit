@@ -14,7 +14,8 @@ extension Notification.Name {
     static let mdZoom = Notification.Name("mdZoom")
     static let mdSave = Notification.Name("mdSave")
     static let mdSaveAs = Notification.Name("mdSaveAs")
-    static let mdInsertFrontMatter = Notification.Name("mdInsertFrontMatter")
+    static let mdInsert = Notification.Name("mdInsert")
+    static let mdOutline = Notification.Name("mdOutline")
 }
 
 struct MarkdownDocument: FileDocument {
@@ -172,13 +173,15 @@ struct MarkdownEditorApp: App {
                 Button("Plakken zonder opmaak") { NotificationCenter.default.post(name: .mdPastePlain, object: nil) }
                     .keyboardShortcut("v", modifiers: [.command, .shift])
             }
-            CommandMenu("Weergave") {
+            CommandGroup(after: .toolbar) {
                 Button("Editor") { NotificationCenter.default.post(name: .mdSetMode, object: "wysiwyg") }
                     .keyboardShortcut("1", modifiers: [.command, .option])
                 Button("Gesplitst") { NotificationCenter.default.post(name: .mdSetMode, object: "split") }
                     .keyboardShortcut("2", modifiers: [.command, .option])
                 Button("Markdown-bron") { NotificationCenter.default.post(name: .mdSetMode, object: "source") }
                     .keyboardShortcut("3", modifiers: [.command, .option])
+                Button("Documentoverzicht") { NotificationCenter.default.post(name: .mdOutline, object: nil) }
+                    .keyboardShortcut("o", modifiers: [.command, .option])
                 Divider()
                 Button("Groter") { NotificationCenter.default.post(name: .mdZoom, object: "in") }
                     .keyboardShortcut("=", modifiers: [.command])
@@ -198,8 +201,35 @@ struct MarkdownEditorApp: App {
                     .keyboardShortcut("g", modifiers: [.command, .shift])
             }
             CommandMenu("Invoegen") {
-                Button("Front matter invoegen") { NotificationCenter.default.post(name: .mdInsertFrontMatter, object: nil) }
+                Button("Link…") { NotificationCenter.default.post(name: .mdInsert, object: "link") }
+                    .keyboardShortcut("k", modifiers: [.command])
+                Button("Afbeelding…") { NotificationCenter.default.post(name: .mdInsert, object: "image") }
+                Button("Tabel…") { NotificationCenter.default.post(name: .mdInsert, object: "table") }
+                Button("Diagram…") { NotificationCenter.default.post(name: .mdInsert, object: "diagram") }
+                Button("Voetnoot") { NotificationCenter.default.post(name: .mdInsert, object: "footnote") }
+                Button("Front matter invoegen") { NotificationCenter.default.post(name: .mdInsert, object: "frontmatter") }
                     .keyboardShortcut("f", modifiers: [.command, .option])
+                Divider()
+                Menu("Kop") {
+                    Button("Kop 1") { NotificationCenter.default.post(name: .mdInsert, object: "h1") }
+                    Button("Kop 2") { NotificationCenter.default.post(name: .mdInsert, object: "h2") }
+                    Button("Kop 3") { NotificationCenter.default.post(name: .mdInsert, object: "h3") }
+                    Button("Kop 4") { NotificationCenter.default.post(name: .mdInsert, object: "h4") }
+                    Button("Kop 5") { NotificationCenter.default.post(name: .mdInsert, object: "h5") }
+                    Button("Kop 6") { NotificationCenter.default.post(name: .mdInsert, object: "h6") }
+                }
+                Button("Citaat") { NotificationCenter.default.post(name: .mdInsert, object: "quote") }
+                Button("Codeblok") { NotificationCenter.default.post(name: .mdInsert, object: "codeblock") }
+                Button("Inline code") { NotificationCenter.default.post(name: .mdInsert, object: "code") }
+                Button("Opsomming") { NotificationCenter.default.post(name: .mdInsert, object: "ul") }
+                Button("Genummerde lijst") { NotificationCenter.default.post(name: .mdInsert, object: "ol") }
+                Button("Takenlijst") { NotificationCenter.default.post(name: .mdInsert, object: "task") }
+                Divider()
+                Button("Horizontale lijn") { NotificationCenter.default.post(name: .mdInsert, object: "hr") }
+            }
+            CommandGroup(replacing: .help) {
+                Button("MDEdit Help") { HelpWindowController.show() }
+                    .keyboardShortcut("?", modifiers: [.command])
             }
         }
     }
