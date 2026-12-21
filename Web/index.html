@@ -71,7 +71,7 @@ html.src-typing #src::placeholder,html.plain-src #src::placeholder{color:var(--m
 #recentList .r-name{font-weight:600;font-size:14px}
 #recentList .r-dir{font-size:12px;color:var(--muted);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #recentEmpty{padding:10px 12px;border:1px solid var(--line);border-radius:8px;color:var(--muted);font-size:13px}
-#start .start-actions{display:flex;gap:8px;align-items:center;margin-top:2px}
+#start .start-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:2px}
 #editor h1,#editor h2,#editor h3,#editor h4,#editor h5,#editor h6{line-height:1.25;margin:1.4em 0 .5em}
 #editor h1{font-size:2em;border-bottom:1px solid var(--line);padding-bottom:.25em}
 #editor h2{font-size:1.5em}#editor h3{font-size:1.2em}
@@ -318,12 +318,13 @@ html.wide-half #editor{max-width:calc((820px + 100%) / 2)}
   <div id="start" class="hide">
     <div class="start-card">
       <h2>Welkom bij MDEdit</h2>
-      <p class="start-sub">Open een recent bestand of begin een nieuw document.</p>
+      <p class="start-sub">Open een recent bestand, open een map of begin een nieuw document.</p>
       <h3>Recent bestand</h3>
       <div id="recentList"><div id="recentEmpty">Nog geen recente bestanden.</div></div>
       <div class="start-actions">
         <button id="startNew" class="primary">Nieuw leeg document</button>
         <button id="startOpen">Openen…</button>
+        <button id="startFolder">Open map…</button>
       </div>
     </div>
   </div>
@@ -3054,6 +3055,8 @@ function showStart(recent){
 function hideStart(){$('#start').classList.add('hide')}
 $('#startNew').onclick=()=>{startDismissed=true;hideStart();ed.focus()};
 $('#startOpen').onclick=()=>{const h=recentHandler();if(h)h.postMessage({action:'openPanel'})};
+$('#startFolder').onclick=()=>{const h=recentHandler();if(h)h.postMessage({action:'openFolder'})};
+window.mdHideStart=()=>{startDismissed=true;hideStart()};
 
 // Start
 const demo=`# Welkom bij MDEdit

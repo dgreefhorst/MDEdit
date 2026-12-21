@@ -90,6 +90,7 @@ final class ZoomOnAppearView: NSView {
 struct EditorView: NSViewRepresentable {
     @Binding var text: String
     var fileURL: URL?
+    var folder: FolderModel
 
     func makeCoordinator() -> Coordinator { Coordinator(self) }
 
@@ -125,6 +126,7 @@ struct EditorView: NSViewRepresentable {
 
     func updateNSView(_ web: WKWebView, context: Context) {
         context.coordinator.parent = self
+        context.coordinator.bindFolder(folder)
         context.coordinator.push(text)
     }
 
@@ -139,6 +141,7 @@ struct EditorView: NSViewRepresentable {
 
     final class Coordinator: NSObject, WKScriptMessageHandler, WKNavigationDelegate, WKUIDelegate {
         var parent: EditorView
+        var folder: FolderModel
         weak var web: WKWebView?
         var imageHandler: DocImageSchemeHandler?
         var loaded = false
@@ -146,6 +149,7 @@ struct EditorView: NSViewRepresentable {
         var lastPushed: String?
         var lastKind: String?
         var lastName: String?
+        private var cleanText: String?
         var modeObserver: NSObjectProtocol?
         var findObserver: NSObjectProtocol?
         var undoObserver: NSObjectProtocol?
@@ -155,6 +159,8 @@ struct EditorView: NSViewRepresentable {
         var saveObserver: NSObjectProtocol?
         var saveAsObserver: NSObjectProtocol?
         var outlineObserver: NSObjectProtocol?
+        var openFolderObserver: NSObjectProtocol?
+        var toggleSidebarObserver: NSObjectProtocol?
         var lastOpen = Date.distantPast
         private static var launchDocumentTaken = false
         private let isLaunchDocument: Bool
@@ -162,9 +168,11 @@ struct EditorView: NSViewRepresentable {
 
         init(_ parent: EditorView) {
             self.parent = parent
+            self.folder = parent.folder
             self.isLaunchDocument = !Coordinator.launchDocumentTaken
             Coordinator.launchDocumentTaken = true
             super.init()
+            parent.folder.openHandler = { [weak self] url in self?.openFromSidebar(url) }
             modeObserver = NotificationCenter.default.addObserver(
                 forName: .mdSetMode, object: nil, queue: .main
             ) { [weak self] note in
@@ -237,6 +245,27 @@ struct EditorView: NSViewRepresentable {
                       web.window?.isKeyWindow == true else { return }
                 web.evaluateJavaScript("window.mdOutline && window.mdOutline()", completionHandler: nil)
             }
+            openFolderObserver = NotificationCenter.default.addObserver(
+                forName: .mdOpenFolder, object: nil, queue: .main
+            ) { [weak self] _ in
+                guard let self = self, let web = self.web,
+                      web.window?.isKeyWindow == true else { return }
+                self.chooseFolder()
+            }
+            toggleSidebarObserver = NotificationCenter.default.addObserver(
+                forName: .mdToggleSidebar, object: nil, queue: .main
+            ) { [weak self] _ in
+                guard let self = self, let web = self.web,
+                      web.window?.isKeyWindow == true,
+                      self.folder.root != nil else { return }
+                self.folder.isVisible.toggle()
+            }
+        }
+
+        func bindFolder(_ newFolder: FolderModel) {
+            guard folder !== newFolder else { return }
+            folder = newFolder
+            newFolder.openHandler = { [weak self] url in self?.openFromSidebar(url) }
         }
 
         deinit {
@@ -249,6 +278,8 @@ struct EditorView: NSViewRepresentable {
             if let observer = saveObserver { NotificationCenter.default.removeObserver(observer) }
             if let observer = saveAsObserver { NotificationCenter.default.removeObserver(observer) }
             if let observer = outlineObserver { NotificationCenter.default.removeObserver(observer) }
+            if let observer = openFolderObserver { NotificationCenter.default.removeObserver(observer) }
+            if let observer = toggleSidebarObserver { NotificationCenter.default.removeObserver(observer) }
         }
 
         // Het document in dit venster is leidend: na het wisselen van document
@@ -272,6 +303,7 @@ struct EditorView: NSViewRepresentable {
             lastPushed = text
             lastKind = kind
             lastName = name
+            cleanText = text
             let allowStart = isLaunchDocument && !initialPushDone
             initialPushDone = true
             web?.callAsyncJavaScript("nativeSetDoc(k,n,t,s,r,v)",
@@ -341,6 +373,8 @@ struct EditorView: NSViewRepresentable {
                     }
                 case "openPanel":
                     openRecentPanel()
+                case "openFolder":
+                    chooseFolder()
                 case "clear":
                     NSDocumentController.shared.clearRecentDocuments(nil)
                     sendRecentFiles()
@@ -382,6 +416,49 @@ struct EditorView: NSViewRepresentable {
             } else {
                 handle(panel.runModal())
             }
+        }
+
+        private func chooseFolder() {
+            let panel = NSOpenPanel()
+            panel.allowsMultipleSelection = false
+            panel.canChooseFiles = false
+            panel.canChooseDirectories = true
+            panel.canCreateDirectories = false
+            panel.prompt = "Open map"
+            if let root = folder.root { panel.directoryURL = root }
+            let handle: (NSApplication.ModalResponse) -> Void = { [weak self] response in
+                guard let self, response == .OK, let url = panel.url else { return }
+                self.setFolder(url)
+            }
+            if let window = web?.window {
+                panel.beginSheetModal(for: window, completionHandler: handle)
+            } else {
+                handle(panel.runModal())
+            }
+        }
+
+        private func setFolder(_ url: URL) {
+            let root = url.standardizedFileURL
+            folder.setRoot(root)
+            if let current = currentURL?.standardizedFileURL {
+                let prefix = root.path.hasSuffix("/") ? root.path : root.path + "/"
+                if current.path.hasPrefix(prefix) { folder.selected = current }
+            }
+            web?.evaluateJavaScript("window.mdHideStart && window.mdHideStart()", completionHandler: nil)
+        }
+
+        private func openFromSidebar(_ url: URL) {
+            let target = url.standardizedFileURL
+            guard isEditableDocument(target) else { return }
+            guard FileManager.default.fileExists(atPath: target.path) else {
+                notify("Bestand niet gevonden: " + target.lastPathComponent)
+                return
+            }
+            if let current = currentURL?.standardizedFileURL, current.path == target.path {
+                folder.selected = target
+                return
+            }
+            swapInThisWindow(target)
         }
 
         private func openURLInNewDocument(_ url: URL) {
@@ -663,12 +740,21 @@ struct EditorView: NSViewRepresentable {
 
         /// Alleen de soorten die deze editor zelf aankan komen in hetzelfde venster.
         private func canOpenInEditor(_ url: URL) -> Bool {
-            ["md", "markdown", "mmd", "txt"].contains(url.pathExtension.lowercased())
+            isEditableDocument(url)
+        }
+
+        private func documentType(for url: URL) -> String {
+            switch url.pathExtension.lowercased() {
+            case "mmd": return UTType.mermaidDiagram.identifier
+            case "txt": return UTType.plainText.identifier
+            default: return UTType.markdownDoc.identifier
+            }
         }
 
         /// Vervangt het document in dit venster: eerst het huidige document opslaan
         /// (of navragen), dan de inhoud van het doel laden en het document daarheen verhuizen.
         private func swapInThisWindow(_ target: URL) {
+            let target = target.standardizedFileURL
             guard let doc = document,
                   let text = try? String(contentsOf: target, encoding: .utf8) else {
                 if !NSWorkspace.shared.open(target) { notify("Kan bestand niet openen") }
@@ -676,26 +762,51 @@ struct EditorView: NSViewRepresentable {
             }
             confirmChanges(destination: target.lastPathComponent) { [weak self] in
                 guard let self else { return }
-                let type = doc.fileType ?? "net.daringfireball.markdown"
                 self.parent.text = text
+                let type = self.documentType(for: target)
                 doc.save(to: target, ofType: type, for: .saveAsOperation) { error in
-                    if let error { self.notify("Wisselen van document mislukt: " + error.localizedDescription) }
+                    if let error {
+                        self.notify("Wisselen van document mislukt: " + error.localizedDescription)
+                        return
+                    }
+                    self.folder.selected = target
+                    self.cleanText = text
+                    self.lastFromJS = nil
+                    self.lastPushed = nil
+                    self.lastKind = nil
+                    self.lastName = nil
+                    self.push(self.parent.text)
                 }
             }
         }
 
-        /// Zijn er wijzigingen die nog niet in het bestand staan?
-        private var hasUnsavedChanges: Bool {
-            guard let doc = document else { return false }
-            if doc.isDocumentEdited { return true }
-            guard let url = doc.fileURL,
-                  let onDisk = try? String(contentsOf: url, encoding: .utf8) else { return false }
-            return onDisk != parent.text
+        /// Vraagt de editor om uitgestelde wijzigingen eerst te verwerken en geeft
+        /// de actuele bron terug. Zonder eigen wijzigingen blijft die gelijk aan de
+        /// schone tekst waarmee het document geladen is.
+        private func currentEditorText(_ completion: @escaping (String?) -> Void) {
+            guard let web = self.web else { completion(nil); return }
+            web.evaluateJavaScript("window.mdFlush ? window.mdFlush() : null") { result, _ in
+                completion(result as? String)
+            }
         }
 
         /// Vraagt om wijzigingen te bewaren voordat er genavigeerd wordt.
         private func confirmChanges(destination: String, proceed: @escaping () -> Void) {
-            guard hasUnsavedChanges else { proceed(); return }
+            currentEditorText { [weak self] current in
+                guard let self else { return }
+                let baseline = self.cleanText ?? self.parent.text
+                guard let current else { proceed(); return }
+                if current == baseline { proceed(); return }
+                if let url = self.currentURL,
+                   let onDisk = try? String(contentsOf: url, encoding: .utf8),
+                   onDisk == current {
+                    proceed(); return
+                }
+                self.presentConfirmChanges(destination: destination, proceed: proceed)
+            }
+        }
+
+        private func presentConfirmChanges(destination: String, proceed: @escaping () -> Void) {
             let name = currentURL?.lastPathComponent ?? "Het document"
             let alert = NSAlert()
             alert.messageText = "Wijzigingen opslaan?"
@@ -761,6 +872,7 @@ struct EditorView: NSViewRepresentable {
                     if let error {
                         self.notify("Opslaan als mislukt: " + error.localizedDescription)
                     } else {
+                        self.cleanText = self.parent.text
                         self.notify("Opgeslagen als " + url.lastPathComponent)
                     }
                 }
@@ -784,7 +896,8 @@ struct EditorView: NSViewRepresentable {
             }
             let type = doc.fileType ?? "net.daringfireball.markdown"
             if let url = doc.fileURL {
-                doc.save(to: url, ofType: type, for: .saveOperation) { error in
+                doc.save(to: url, ofType: type, for: .saveOperation) { [weak self] error in
+                    if error == nil { self?.cleanText = self?.parent.text }
                     completion(error == nil)
                 }
                 return
@@ -792,12 +905,13 @@ struct EditorView: NSViewRepresentable {
             let panel = NSSavePanel()
             panel.nameFieldStringValue = "document.md"
             panel.canCreateDirectories = true
-            let handle: (NSApplication.ModalResponse) -> Void = { response in
+            let handle: (NSApplication.ModalResponse) -> Void = { [weak self] response in
                 guard response == .OK, let url = panel.url else {
                     completion(false)
                     return
                 }
-                doc.save(to: url, ofType: type, for: .saveAsOperation) { error in
+                doc.save(to: url, ofType: type, for: .saveAsOperation) { [weak self] error in
+                    if error == nil { self?.cleanText = self?.parent.text }
                     completion(error == nil)
                 }
             }

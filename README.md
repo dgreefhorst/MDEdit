@@ -44,6 +44,9 @@ Met de knop **Vervangen** (of Shift+Cmd+F) klap je een vervangveld open voor de 
 ## Documentoverzicht
 De knop **Documentoverzicht** in de werkbalk, of **Documentoverzicht** in het Weergave-menu (Cmd+Option+O), toont een zijbalk met alle koppen van het document. Klikken op een kop springt naar de bijbehorende plek in de huidige weergave (editor, gesplitst of Markdown-bron) en zet de kop bovenaan. De stand van de knop wordt onthouden. Koppen in codeblokken en front matter tellen niet mee.
 
+## Mappen
+Via **Bestand > Open map…** (Shift+Cmd+O) of de knop **Open map…** op het startscherm open je een map. Links verschijnt een boomweergave met mappen en bestanden; klikken op een `.md`- of `.mmd`-bestand opent het in de editor. De boomweergave blijft zichtbaar en klap je dicht met de knop in de werkbalk, het pijltje in de kop van de zijbalk of **Weergave > Zijbalk** (Option+Cmd+B). Klik je op een ander bestand terwijl er nog niet-opgeslagen wijzigingen zijn, dan wordt eerst gevraagd of je die wilt opslaan.
+
 ## Invoegen-menu
 Het menu **Invoegen** bevat opdrachten voor een link (Cmd+K), afbeelding, tabel, diagram, voetnoot, front matter (Cmd+Option+F), kop 1 t/m 6, citaat, codeblok, inline code, opsomming, genummerde lijst, takenlijst en horizontale lijn. Ze werken in de editor, de gesplitste weergave en de Markdown-bron.
 

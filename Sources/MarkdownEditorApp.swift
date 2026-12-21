@@ -16,6 +16,8 @@ extension Notification.Name {
     static let mdSaveAs = Notification.Name("mdSaveAs")
     static let mdInsert = Notification.Name("mdInsert")
     static let mdOutline = Notification.Name("mdOutline")
+    static let mdOpenFolder = Notification.Name("mdOpenFolder")
+    static let mdToggleSidebar = Notification.Name("mdToggleSidebar")
 }
 
 struct MarkdownDocument: FileDocument {
@@ -155,11 +157,15 @@ struct MarkdownEditorApp: App {
 
     var body: some Scene {
         DocumentGroup(newDocument: MarkdownDocument()) { file in
-            EditorView(text: file.$document.text, fileURL: file.fileURL)
+            DocumentWindowView(text: file.$document.text, fileURL: file.fileURL)
                 .frame(minWidth: 600, minHeight: 400)
                 .background(WindowAccessor())
         }
         .commands {
+            CommandGroup(after: .newItem) {
+                Button("Open map…") { NotificationCenter.default.post(name: .mdOpenFolder, object: nil) }
+                    .keyboardShortcut("o", modifiers: [.command, .shift])
+            }
             // Ongedaan maken/opnieuw lopen via de eigen geschiedenis van de editor:
             // de standaard undo van WebKit is onbruikbaar omdat de editor de DOM
             // bij elke wijziging opnieuw opbouwt.
@@ -182,6 +188,8 @@ struct MarkdownEditorApp: App {
                     .keyboardShortcut("3", modifiers: [.command, .option])
                 Button("Documentoverzicht") { NotificationCenter.default.post(name: .mdOutline, object: nil) }
                     .keyboardShortcut("o", modifiers: [.command, .option])
+                Button("Zijbalk") { NotificationCenter.default.post(name: .mdToggleSidebar, object: nil) }
+                    .keyboardShortcut("b", modifiers: [.command, .option])
                 Divider()
                 Button("Groter") { NotificationCenter.default.post(name: .mdZoom, object: "in") }
                     .keyboardShortcut("=", modifiers: [.command])
