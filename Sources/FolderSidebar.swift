@@ -20,8 +20,9 @@ final class FolderModel: ObservableObject {
     @Published private(set) var rows: [FolderRow] = []
     @Published var root: URL?
     @Published var selected: URL?
-    @Published var isVisible = true
+    @Published private(set) var isVisible = true
     var openHandler: ((URL) -> Void)?
+    var stateHandler: ((Bool, Bool) -> Void)?
 
     private final class Node {
         let url: URL
@@ -49,6 +50,13 @@ final class FolderModel: ObservableObject {
         topNodes = loadChildren(of: rootURL)
         rows = flatten()
         isVisible = true
+        stateHandler?(true, true)
+    }
+
+    func setVisible(_ visible: Bool) {
+        guard root != nil else { return }
+        isVisible = visible
+        stateHandler?(true, visible)
     }
 
     func toggle(_ row: FolderRow) {
@@ -136,17 +144,6 @@ struct DocumentWindowView: View {
             EditorView(text: $text, fileURL: fileURL, folder: folder)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
-        .toolbar {
-            ToolbarItem(placement: .automatic) {
-                Button {
-                    folder.isVisible.toggle()
-                } label: {
-                    Image(systemName: "sidebar.left")
-                }
-                .help(folder.isVisible ? "Zijbalk verbergen" : "Zijbalk tonen")
-                .disabled(folder.root == nil)
-            }
-        }
     }
 }
 
@@ -165,7 +162,7 @@ struct FolderSidebarView: View {
                     .help(folder.root?.path ?? "")
                 Spacer(minLength: 0)
                 Button {
-                    folder.isVisible = false
+                    folder.setVisible(false)
                 } label: {
                     Image(systemName: "chevron.left")
                 }

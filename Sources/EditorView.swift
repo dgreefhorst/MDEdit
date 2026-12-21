@@ -102,6 +102,7 @@ struct EditorView: NSViewRepresentable {
         config.userContentController.add(context.coordinator, name: "imagepick")
         config.userContentController.add(context.coordinator, name: "links")
         config.userContentController.add(context.coordinator, name: "recent")
+        config.userContentController.add(context.coordinator, name: "sidebar")
         let imageHandler = DocImageSchemeHandler()
         imageHandler.coordinator = context.coordinator
         context.coordinator.imageHandler = imageHandler
@@ -137,6 +138,7 @@ struct EditorView: NSViewRepresentable {
         web.configuration.userContentController.removeScriptMessageHandler(forName: "imagepick")
         web.configuration.userContentController.removeScriptMessageHandler(forName: "links")
         web.configuration.userContentController.removeScriptMessageHandler(forName: "recent")
+        web.configuration.userContentController.removeScriptMessageHandler(forName: "sidebar")
     }
 
     final class Coordinator: NSObject, WKScriptMessageHandler, WKNavigationDelegate, WKUIDelegate {
@@ -173,6 +175,9 @@ struct EditorView: NSViewRepresentable {
             Coordinator.launchDocumentTaken = true
             super.init()
             parent.folder.openHandler = { [weak self] url in self?.openFromSidebar(url) }
+            parent.folder.stateHandler = { [weak self] hasFolder, visible in
+                self?.sendSidebarState(hasFolder: hasFolder, visible: visible)
+            }
             modeObserver = NotificationCenter.default.addObserver(
                 forName: .mdSetMode, object: nil, queue: .main
             ) { [weak self] note in
@@ -256,9 +261,8 @@ struct EditorView: NSViewRepresentable {
                 forName: .mdToggleSidebar, object: nil, queue: .main
             ) { [weak self] _ in
                 guard let self = self, let web = self.web,
-                      web.window?.isKeyWindow == true,
-                      self.folder.root != nil else { return }
-                self.folder.isVisible.toggle()
+                      web.window?.isKeyWindow == true else { return }
+                self.toggleSidebar()
             }
         }
 
@@ -266,6 +270,20 @@ struct EditorView: NSViewRepresentable {
             guard folder !== newFolder else { return }
             folder = newFolder
             newFolder.openHandler = { [weak self] url in self?.openFromSidebar(url) }
+            newFolder.stateHandler = { [weak self] hasFolder, visible in
+                self?.sendSidebarState(hasFolder: hasFolder, visible: visible)
+            }
+        }
+
+        private func toggleSidebar() {
+            guard folder.root != nil else { return }
+            folder.setVisible(!folder.isVisible)
+        }
+
+        private func sendSidebarState(hasFolder: Bool, visible: Bool) {
+            web?.callAsyncJavaScript("window.mdSidebarState && mdSidebarState(h,v)",
+                                     arguments: ["h": hasFolder, "v": hasFolder && visible],
+                                     in: nil, in: .page, completionHandler: nil)
         }
 
         deinit {
@@ -362,6 +380,10 @@ struct EditorView: NSViewRepresentable {
                 } else if let href = message.body as? String {
                     handleLink(href, newWindow: true)
                 }
+                return
+            }
+            if message.name == "sidebar" {
+                toggleSidebar()
                 return
             }
             if message.name == "recent" {
@@ -925,6 +947,7 @@ struct EditorView: NSViewRepresentable {
         func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
             loaded = true
             push(parent.text)
+            sendSidebarState(hasFolder: folder.root != nil, visible: folder.isVisible)
             DispatchQueue.main.async { webView.window?.makeFirstResponder(webView) }
         }
 
