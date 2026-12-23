@@ -31,7 +31,7 @@ private func resolveDocPath(_ raw: String, base: URL?) -> URL? {
 final class DocImageSchemeHandler: NSObject, WKURLSchemeHandler {
     weak var coordinator: EditorView.Coordinator?
     private let lock = NSLock()
-    private var stopped = Set<ObjectIdentifier>()
+    private var active = [ObjectIdentifier: Bool]()
 
     func webView(_ webView: WKWebView, start urlSchemeTask: WKURLSchemeTask) {
         guard let url = urlSchemeTask.request.url,
@@ -44,12 +44,16 @@ final class DocImageSchemeHandler: NSObject, WKURLSchemeHandler {
             return
         }
         let key = ObjectIdentifier(urlSchemeTask as AnyObject)
+        lock.lock()
+        active[key] = false
+        lock.unlock()
         DispatchQueue.global(qos: .userInitiated).async { [weak self] in
             let data = try? Data(contentsOf: file)
-            self?.lock.lock()
-            let wasStopped = self?.stopped.contains(key) ?? false
-            if !wasStopped { self?.stopped.remove(key) }
-            self?.lock.unlock()
+            guard let self else { return }
+            self.lock.lock()
+            let wasStopped = self.active[key] ?? true
+            self.active.removeValue(forKey: key)
+            self.lock.unlock()
             guard !wasStopped else { return }
             if let data = data {
                 let response = URLResponse(url: url, mimeType: mime, expectedContentLength: data.count, textEncodingName: nil)
@@ -64,7 +68,8 @@ final class DocImageSchemeHandler: NSObject, WKURLSchemeHandler {
 
     func webView(_ webView: WKWebView, stop urlSchemeTask: WKURLSchemeTask) {
         lock.lock()
-        stopped.insert(ObjectIdentifier(urlSchemeTask as AnyObject))
+        let key = ObjectIdentifier(urlSchemeTask as AnyObject)
+        if active[key] != nil { active[key] = true }
         lock.unlock()
     }
 }
@@ -164,6 +169,7 @@ struct EditorView: NSViewRepresentable {
         var openFolderObserver: NSObjectProtocol?
         var toggleSidebarObserver: NSObjectProtocol?
         var lastOpen = Date.distantPast
+        var swapInProgress = false
         private static var launchDocumentTaken = false
         private let isLaunchDocument: Bool
         private var initialPushDone = false
@@ -314,7 +320,7 @@ struct EditorView: NSViewRepresentable {
         // Swift -> editor (nieuw document, terugzetten, wijziging op schijf):
         // tekst én soort (.md of .mmd) gaan in één call, zodat diagrammen nooit op de verkeerde tekst renderen
         func push(_ text: String) {
-            guard loaded, text != lastFromJS else { return }
+            guard loaded, !swapInProgress, text != lastFromJS else { return }
             let kind = (currentURL?.pathExtension ?? "").lowercased() == "mmd" ? "mmd" : "md"
             let name = currentURL?.lastPathComponent ?? ""
             guard !(text == lastPushed && kind == lastKind && name == lastName) else { return }
@@ -784,9 +790,14 @@ struct EditorView: NSViewRepresentable {
             }
             confirmChanges(destination: target.lastPathComponent) { [weak self] in
                 guard let self else { return }
+                // Tijdens het opslaan kan SwiftUI al een push afvuren met de nieuwe tekst,
+                // maar dan is de fileURL van het document nog niet bijgewerkt en zouden
+                // relatieve afbeeldingen tegen de oude map (of nil) worden opgelost.
+                self.swapInProgress = true
                 self.parent.text = text
                 let type = self.documentType(for: target)
                 doc.save(to: target, ofType: type, for: .saveAsOperation) { error in
+                    self.swapInProgress = false
                     if let error {
                         self.notify("Wisselen van document mislukt: " + error.localizedDescription)
                         return

@@ -610,14 +610,22 @@ function fmBlock(raw){
 // Het oorspronkelijke pad blijft in data-md-src staan voor opslaan en export.
 const IMG_SCHEME='mdedit-img:';
 function resolveImg(img){
-  const s=(img.getAttribute('data-md-src')||img.getAttribute('src')||'').trim();
-  if(!s||!bridgeReady||/^(?:https?:|data:|blob:|mdedit-img:)/i.test(s))return;
+  const raw=(img.getAttribute('data-md-src')||img.getAttribute('src')||'').trim();
+  if(!raw||!bridgeReady||/^(?:https?:|data:|blob:)/i.test(raw))return;
+  const s=/^mdedit-img:/i.test(raw)?(img.getAttribute('data-md-src')||'').trim():raw;
+  if(!s)return;
   if(nativeCap<1){
     if(!imgHintShown){imgHintShown=true;toast('Herstart MDEdit om lokale afbeeldingen te kunnen tonen')}
     return;
   }
   img.setAttribute('data-md-src',s);
-  img.setAttribute('src',IMG_SCHEME+'//doc/?p='+encodeURIComponent(s));
+  const target=IMG_SCHEME+'//doc/?p='+encodeURIComponent(s);
+  if(img.getAttribute('src')===target){
+    if(!img.complete||img.naturalWidth>0)return;
+    // Eerdere poging mislukt (bijv. geladen voordat de documentmap bekend was): opnieuw proberen.
+    img.removeAttribute('src');
+  }
+  img.setAttribute('src',target);
 }
 function resolveImages(root){
   if(!bridgeReady||!root||!root.querySelectorAll)return;
